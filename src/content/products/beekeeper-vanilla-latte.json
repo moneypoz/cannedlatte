@@ -17,6 +17,11 @@
   ],
   "buyLinks": [
     {
+      "label": "Amazon (12-pack)",
+      "url": "https://link.amazon/B0fNF9Dh1",
+      "affiliate": true
+    },
+    {
       "label": "Bee Keeper Coffee",
       "url": "https://beekeepercoffee.com/",
       "affiliate": false

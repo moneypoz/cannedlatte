@@ -17,6 +17,11 @@
   ],
   "buyLinks": [
     {
+      "label": "Amazon (12-pack)",
+      "url": "https://link.amazon/B0aLLCEln",
+      "affiliate": true
+    },
+    {
       "label": "Bones Coffee",
       "url": "https://www.bonescoffee.com/",
       "affiliate": false

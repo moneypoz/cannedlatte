@@ -18,14 +18,14 @@
   ],
   "buyLinks": [
     {
-      "label": "Death Wish Coffee",
-      "url": "https://www.deathwishcoffee.com/products/caramel-cold-brew-latte",
-      "affiliate": false
-    },
-    {
       "label": "Amazon (12-pack)",
       "url": "https://amzn.to/4zYpanV",
       "affiliate": true
+    },
+    {
+      "label": "Walmart (12-pack)",
+      "url": "https://www.walmart.com/ip/14867301152",
+      "affiliate": false
     }
   ],
   "verified": true,

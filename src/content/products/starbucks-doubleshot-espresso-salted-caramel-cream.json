@@ -18,9 +18,9 @@
   ],
   "buyLinks": [
     {
-      "label": "Amazon",
-      "url": "https://www.amazon.com/s?k=starbucks+doubleshot+salted+caramel",
-      "affiliate": false
+      "label": "Amazon (12-pack)",
+      "url": "https://link.amazon/B028u0e5p",
+      "affiliate": true
     }
   ],
   "verified": false,
