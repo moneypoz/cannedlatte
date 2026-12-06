@@ -14,7 +14,18 @@
   "retailers": [
     "Target"
   ],
-  "buyLinks": [],
+  "buyLinks": [
+    {
+      "label": "Amazon",
+      "url": "https://link.amazon/B08UVP9nF",
+      "affiliate": true
+    },
+    {
+      "label": "Target (4-pack)",
+      "url": "https://www.target.com/p/la-colombe-peppermint-mocha-draft-latte-4pk-9-fl-oz-cans/-/A-91716643",
+      "affiliate": false
+    }
+  ],
   "verified": true,
   "updated": "2026-10-09",
   "sources": [
