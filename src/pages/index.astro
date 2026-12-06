@@ -256,7 +256,7 @@ const jsonLd = {
     font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .02em;
     color: var(--muted-foreground); text-transform: none; margin: 0 0 10px;
   }
-  .picks-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .picks-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .pick {
     display: flex; flex-direction: column; gap: 8px;
     border: 1px solid var(--border); border-radius: var(--radius);
@@ -283,7 +283,9 @@ const jsonLd = {
   }
   .pick-name { font-weight: 600; font-size: 14px; line-height: 1.25; }
   .pick-stat { font-family: var(--mono); font-size: 13px; color: var(--primary); font-weight: 600; }
-  @media (max-width: 700px) { .picks-grid { grid-template-columns: repeat(2, 1fr); } }
+  /* minmax(0, 1fr), not 1fr: a 1fr column cannot shrink below its content, and
+     two "Check price at Amazon" buttons are wider than a 375px screen. */
+  @media (max-width: 700px) { .picks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* Find your can: typographic mini-scoreboard tiles, 4x2 on desktop. */
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .tile {
