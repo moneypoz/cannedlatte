@@ -4,14 +4,18 @@
 //
 // No link, no button. A can we can't send anyone to shows where it is sold, as
 // plain text, if we know; otherwise nothing at all.
+//
+// `solid` makes it the same filled button the product page leads with; the top
+// pick cards use it. A /best row keeps the outline: a filled button on every one
+// of ~100 rows would drown the table it sits in.
 import type { P } from '../lib/products';
 import { primaryBuyLink, buyRel, storeName } from '../lib/products';
-interface Props { product: P }
-const { product } = Astro.props;
+interface Props { product: P; solid?: boolean }
+const { product, solid = false } = Astro.props;
 const link = primaryBuyLink(product);
 ---
 {link
-  ? <a class="checkprice" href={link.url} rel={buyRel(link)} target="_blank">Check price at {storeName(link)}</a>
+  ? <a class:list={['checkprice', solid && 'solid']} href={link.url} rel={buyRel(link)} target="_blank">Check price at {storeName(link)}</a>
   : product.retailers.length > 0 && <span class="soldat">Sold at {product.retailers.join(', ')}</span>}
 
 <style>
@@ -24,5 +28,7 @@ const link = primaryBuyLink(product);
     font-family: var(--sans);
   }
   .checkprice:hover { background: var(--primary); color: var(--primary-foreground); }
+  .checkprice.solid { background: var(--primary); color: var(--primary-foreground); }
+  .checkprice.solid:hover { filter: brightness(.95); }
   .soldat { font-family: var(--mono); font-size: 12px; color: var(--muted-foreground); }
 </style>
