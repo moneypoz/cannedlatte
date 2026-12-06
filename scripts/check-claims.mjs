@@ -638,10 +638,22 @@ for (const f of existsSync('dist/caffeine') ? readdirSync('dist/caffeine') : [])
 // leader); a tile may legitimately stop crowning when an unverified can takes its
 // list, and that is a change to make deliberately, here.
 const HOME_PICK_FLOOR = 4, HOME_CROWN_FLOOR = 6;
-let homePicks = 0, homeCrowns = 0, homeCounts = 0;
+let homePicks = 0, homeCrowns = 0, homeCounts = 0, homeTieChecks = 0;
 if (existsSync('dist/index.html')) {
   const h = readFileSync('dist/index.html', 'utf8');
   const PICK_FIELD = { Strongest: 'caffeineMg', 'Least sugar': 'sugarG', 'Most protein': 'proteinG', 'Best value': 'pricePerCan' };
+  // The pick is the best figure among label-verified, photographed lattes that an
+  // earlier card hasn't taken (and, for caffeine, a crownable figure). Among exact
+  // ties it is the most buyable: an affiliate link, then any link, then none. So
+  // no candidate may beat its figure, and none tied with it may rank better on
+  // buy links: the tie-break can never reach past a better figure to a can that
+  // sells, and never skip a buyable can in a tie.
+  const LOWER_WINS = { caffeineMg: false, sugarG: true, proteinG: false, pricePerCan: true };
+  const buyRank = (d) => ((d.buyLinks ?? []).some((l) => l.affiliate) ? 0 : (d.buyLinks ?? []).length ? 1 : 2);
+  const pickPool = (field, taken) => Object.entries(PRODUCTS).filter(([pid, x]) =>
+    (x.type ?? 'latte') === 'latte' && x.verified === true && x.image && x[field] != null && !taken.has(pid) &&
+    (field !== 'caffeineMg' || caffeineCrownable(x)));
+  const takenByCards = new Set();
   for (const m of h.matchAll(/<article class="pick"[^>]*data-pick="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)) {
     const [, id, card] = m;
     const d = PRODUCTS[id];
@@ -655,6 +667,18 @@ if (existsSync('dist/index.html')) {
     const shown = Number((stat.match(/\d+(?:\.\d+)?/) || [])[0]);
     if (d[field] == null || Math.abs(shown - d[field]) > 1e-9) {
       failures.push(`index.html: top pick "${label}" prints "${stat}", but ${d.name} records ${field} ${d[field]}`);
+    }
+    const pool = pickPool(field, takenByCards);
+    takenByCards.add(id);
+    for (const [pid, x] of pool) {
+      if (pid === id) continue;
+      const better = LOWER_WINS[field] ? x[field] < d[field] : x[field] > d[field];
+      if (better) {
+        failures.push(`index.html: top pick "${label}" shows ${id} at ${d[field]}, but ${pid} has ${x[field]} and is eligible`);
+      } else if (x[field] === d[field] && buyRank(x) < buyRank(d)) {
+        failures.push(`index.html: top pick "${label}" shows ${id}, tied at ${d[field]} with ${pid}, which has ${buyRank(x) === 0 ? 'an affiliate' : 'a'} buy link and ${id} ${buyRank(d) === 2 ? 'has none' : 'has only a plain one'} — a tie goes to the can a reader can buy`);
+      }
+      if (x[field] === d[field]) homeTieChecks++;
     }
     const own = new Set([`/latte/${id}`, ...(d.buyLinks ?? []).map((l) => l.url)]);
     const hrefs = [...card.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((x) => x[1].replace(/&amp;/g, '&'));
@@ -1724,7 +1748,7 @@ console.log(
   `${titleClaims} title claims across ${titled.reduce((a, [, n]) => a + n, 0)} pages ` +
   `[${titled.map(([k, n]) => `${k} ${n}`).join(', ')}], ` +
   `${strongestClaims} crowns (brand hubs, caffeine guides, homepage picks and tiles) each resting on a label-read figure, ` +
-  `${homePicks} homepage pick cards held to their own can's figure, page and buy links, ${homeCounts} homepage sourcing counts recomputed, ` +
+  `${homePicks} homepage pick cards held to their own can's figure, page and buy links (${homeTieChecks} exact ties held to the buy-link tie-break), ${homeCounts} homepage sourcing counts recomputed, ` +
   `${markClaims} sourcing-mark checks (every brand-published caffeine figure marked, no label-read one), ` +
   `${sweepCells} caffeine cells swept across ${sweepTables} tables for a dropped qualifier, ` +
   `${proseClaims} prose figure checks across ${proseBlocks} blocks naming a can, ` +

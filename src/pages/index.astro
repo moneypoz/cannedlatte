@@ -48,11 +48,18 @@ const PICK_SPECS = [
 // a verified record holding a brand number (caffeineCrownable).
 const crownableFor = (key: string, p: (typeof products)[number]) =>
   key === 'caffeineMg' ? caffeineCrownable(p.data) : true;
+// Exact ties only: when cans share the winning figure, the crown is true of each
+// of them, so prefer the one a reader can buy — an affiliate link, then any link,
+// then none — and after that the list's own alphabetical order. This never
+// reaches past a better figure to a buyable can; check-claims.mjs holds both
+// halves of that.
+const buyRank = (p: (typeof products)[number]) =>
+  p.data.buyLinks.some((l) => l.affiliate) ? 0 : p.data.buyLinks.length ? 1 : 2;
 const taken = new Set<string>();
 const picks = PICK_SPECS.map(({ label, key, dir, stat }) => {
   const winner = eligible
     .filter((p) => (p.data as any)[key] != null && !taken.has(p.id) && crownableFor(key, p))
-    .sort((a, b) => dir * ((a.data as any)[key] - (b.data as any)[key]))[0];
+    .sort((a, b) => dir * ((a.data as any)[key] - (b.data as any)[key]) || buyRank(a) - buyRank(b))[0];
   if (!winner) return null;
   taken.add(winner.id);
   return { label, product: winner, stat: stat(winner.data) };
