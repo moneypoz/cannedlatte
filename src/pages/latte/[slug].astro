@@ -194,7 +194,7 @@ jsonLd.push({
         <div class="stat-card"><div class="n">{fmt.usd(p.pricePerCan)}</div><div class="l">per can{p.packPrice ? ` (${fmt.usd(p.packPrice)} / ${p.packSize})` : ''}</div></div>
       </div>
 
-      <BuyLinks product={p} />
+      <BuyLinks product={p} id={product.id} />
       <Disclosure />
     </div>
 

@@ -198,13 +198,13 @@ const title = compareTitle(A, B);
       <h3><a href={`/latte/${a.id}`}>{na}</a></h3>
       {forA.length > 0 && <p class="pickline">Pick it for {list(forA)}.</p>}
       <p style="font-size:15px">{A.summary}</p>
-      <BuyLinks product={A} />
+      <BuyLinks product={A} id={a.id} />
     </div>
     <div class="card">
       <h3><a href={`/latte/${b.id}`}>{nb}</a></h3>
       {forB.length > 0 && <p class="pickline">Pick it for {list(forB)}.</p>}
       <p style="font-size:15px">{B.summary}</p>
-      <BuyLinks product={B} />
+      <BuyLinks product={B} id={b.id} />
     </div>
   </div>
   <Disclosure />

@@ -352,6 +352,44 @@ let affiliateAnchors = 0;
   }
 }
 
+// ---- the affiliate link is the solid button ----
+// BuyLinks renders a can's links as one solid button and grey ones after it, and
+// sorts the affiliate link first whatever order the record lists them in (63 of
+// the 74 cans with one listed it second). Each row carries data-buy-for="<id>",
+// because nine buy URLs are shared between cans and the links alone cannot say
+// whose row it is. Held per row: the id is a record, every link is one of that
+// record's own, and when the record has an affiliate link the first button is
+// it. The floor is the cans with an affiliate link, each of which renders a row
+// on its own product page.
+let buyRows = 0;
+{
+  const recs = Object.fromEntries(
+    readdirSync('src/content/products').filter((f) => f.endsWith('.json'))
+      .map((f) => [f.replace(/\.json$/, ''), JSON.parse(readFileSync(`src/content/products/${f}`, 'utf8'))]),
+  );
+  const withAffiliate = Object.values(recs).filter((r) => (r.buyLinks ?? []).some((l) => l.affiliate)).length;
+  for (const file of pages) {
+    for (const m of readFileSync(file, 'utf8').matchAll(/<div class="buy"[^>]*data-buy-for="([^"]+)"[^>]*>([\s\S]*?)<\/div>/g)) {
+      const [, id, row] = m;
+      const rec = recs[id];
+      buyRows++;
+      if (!rec) { failures.push(`${file}: buy row for "${id}", which is no record`); continue; }
+      const hrefs = [...row.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((x) => decode(x[1]));
+      const own = new Set((rec.buyLinks ?? []).map((l) => l.url));
+      for (const href of hrefs) {
+        if (!own.has(href)) failures.push(`${file}: buy row for ${id} links to ${href}, which is not one of its buy links`);
+      }
+      const aff = (rec.buyLinks ?? []).find((l) => l.affiliate);
+      if (aff && hrefs[0] !== aff.url) {
+        failures.push(`${file}: ${id}'s solid buy button is ${hrefs[0]}, but the can has an affiliate link (${aff.url}) — the affiliate link goes first`);
+      }
+    }
+  }
+  if (pages.length > 0 && buyRows < withAffiliate) {
+    failures.push(`found only ${buyRows} buy-button rows for ${withAffiliate} cans with an affiliate link — the data-buy-for selector no longer matches BuyLinks`);
+  }
+}
+
 // ---- no two indexable pages share a title or a description ----
 // Google shows the title as the result's headline, so two pages carrying the same
 // one are two results nobody can tell apart, and on a site this templated that
@@ -419,6 +457,7 @@ console.log(
   `${lastmodChecks} sitemap <lastmod> dates match their records; every other URL carries none. ` +
   `${redirectRules} redirect rules all land on a page that builds. ` +
   `${affiliateAnchors} affiliate links all carry rel="sponsored". ` +
+  `${buyRows} buy-button rows lead with the can's affiliate link where it has one. ` +
   `${titled} indexable pages carry unique titles and descriptions.` +
   (warnings.length ? ` ${warnings.length} long meta description(s) — see above.` : ` All ${described} meta descriptions within ${DESC_WARN_AT} chars.`)
 );

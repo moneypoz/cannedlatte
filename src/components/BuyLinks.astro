@@ -1,12 +1,19 @@
 ---
 import type { P } from '../lib/products';
 import { buyRel } from '../lib/products';
-interface Props { product: P }
-const { product } = Astro.props;
+// `id` is the can's record id. It is written onto the button row so
+// check-urls.mjs can tell which can a row belongs to: several cans share a buy
+// URL (a brand's homepage, a collection page), so the links alone can't say.
+interface Props { product: P; id: string }
+const { product, id } = Astro.props;
+// The affiliate link is the solid button wherever a can has one, whatever order
+// the record lists its links in. The sort is stable, so the rest keep the
+// record's order. check-urls.mjs fails a row whose first button breaks this.
+const links = [...product.buyLinks].sort((a, b) => Number(b.affiliate) - Number(a.affiliate));
 ---
-{product.buyLinks.length > 0 && (
-  <div class="buy">
-    {product.buyLinks.map((l, i) => (
+{links.length > 0 && (
+  <div class="buy" data-buy-for={id}>
+    {links.map((l, i) => (
       <a class:list={['btn', i > 0 && 'secondary']} href={l.url} rel={buyRel(l)} target="_blank">Buy at {l.label}</a>
     ))}
   </div>
