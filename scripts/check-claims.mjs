@@ -621,19 +621,62 @@ for (const f of existsSync('dist/caffeine') ? readdirSync('dist/caffeine') : [])
 }
 
 // homepage: top picks and the "Find your can" tiles
+//
+// A pick card is an <article data-pick="<id>"> holding several links — the can's
+// page, "Read the label", a shop — so the card, not any one link, says which can
+// the crown rests on. Three things are held per card: the crown is crownable; the
+// stat it prints is that record's own figure; and every link in it goes to that
+// can's page or to one of that can's own buy links, so a card can never crown one
+// can while sending the reader to another.
+//
+// Its own floors, because the site-wide crown floor cannot see this page go blind.
+// When the cards stopped being <a class="pick">, the old selector matched nothing
+// and the four pick crowns vanished from a count of 24 against a floor of 20: a
+// pass. HOME_PICK_FLOOR is the four labels in PICK_FIELD, each of which the
+// homepage renders whenever any label-verified latte has that figure.
+// HOME_CROWN_FLOOR sits just under today's seven (four picks, three tiles naming a
+// leader); a tile may legitimately stop crowning when an unverified can takes its
+// list, and that is a change to make deliberately, here.
+const HOME_PICK_FLOOR = 4, HOME_CROWN_FLOOR = 6;
+let homePicks = 0, homeCrowns = 0;
 if (existsSync('dist/index.html')) {
   const h = readFileSync('dist/index.html', 'utf8');
   const PICK_FIELD = { Strongest: 'caffeineMg', 'Least sugar': 'sugarG', 'Most protein': 'proteinG', 'Best value': 'pricePerCan' };
-  for (const m of h.matchAll(/<a class="pick"[^>]*href="\/latte\/([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const label = text((m[2].match(/class="pick-label"[^>]*>([\s\S]*?)<\/span>/) || [])[1] ?? '');
+  for (const m of h.matchAll(/<article class="pick"[^>]*data-pick="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)) {
+    const [, id, card] = m;
+    const d = PRODUCTS[id];
+    homePicks++; homeCrowns++;
+    const label = text((card.match(/class="pick-label"[^>]*>([\s\S]*?)<\/span>/) || [])[1] ?? '');
     if (!(label in PICK_FIELD)) { failures.push(`index.html: unknown top pick "${label}" — add it to PICK_FIELD so its crown is checked`); continue; }
-    crownCheck('index.html', `${label}: ${text(m[2])}`, [PRODUCTS[m[1]]], PICK_FIELD[label]);
+    const field = PICK_FIELD[label];
+    crownCheck('index.html', `${label}: ${text(card)}`, [d], field);
+    if (!d) continue;
+    const stat = text((card.match(/class="pick-stat"[^>]*>([\s\S]*?)<\/span>/) || [])[1] ?? '');
+    const shown = Number((stat.match(/\d+(?:\.\d+)?/) || [])[0]);
+    if (d[field] == null || Math.abs(shown - d[field]) > 1e-9) {
+      failures.push(`index.html: top pick "${label}" prints "${stat}", but ${d.name} records ${field} ${d[field]}`);
+    }
+    const own = new Set([`/latte/${id}`, ...(d.buyLinks ?? []).map((l) => l.url)]);
+    const hrefs = [...card.matchAll(/<a\s[^>]*href="([^"]*)"/g)].map((x) => x[1].replace(/&amp;/g, '&'));
+    if (!hrefs.includes(`/latte/${id}`)) failures.push(`index.html: top pick "${label}" (${id}) does not link to its own page`);
+    for (const href of hrefs) {
+      if (!own.has(href)) failures.push(`index.html: top pick "${label}" crowns ${id} but links to ${href}, which is neither its page nor one of its buy links`);
+    }
   }
   for (const m of h.matchAll(/<a class="tile" href="\/best\/([^"]+)"[^>]*data-leader="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     const metric = text((m[3].match(/class="tile-metric"[^>]*>([\s\S]*?)<\/span>/) || [])[1] ?? '');
     const field = /mg$/.test(metric) ? 'caffeineMg' : (BEST_CONFIG[m[1]]?.field ?? 'caffeineMg');
+    homeCrowns++;
     crownCheck(`index.html tile /best/${m[1]}`, `${text(m[3])}`, [PRODUCTS[m[2]]], field);
   }
+  if (homePicks < HOME_PICK_FLOOR) {
+    failures.push(`index.html: parsed ${homePicks} top-pick cards, under the floor of ${HOME_PICK_FLOOR} — the <article class="pick" data-pick> selector no longer matches the homepage, or a pick has gone`);
+  }
+  if (homeCrowns < HOME_CROWN_FLOOR) {
+    failures.push(`index.html: parsed ${homeCrowns} homepage crowns (picks and tiles), under the floor of ${HOME_CROWN_FLOOR} — a selector is broken, or the floor needs a deliberate change`);
+  }
+} else {
+  failures.push('no dist/index.html — the homepage crowns were not checked');
 }
 
 // (c) /best/<slug> — the headline stat, and Gate 1 over it.
@@ -1656,6 +1699,7 @@ console.log(
   `${titleClaims} title claims across ${titled.reduce((a, [, n]) => a + n, 0)} pages ` +
   `[${titled.map(([k, n]) => `${k} ${n}`).join(', ')}], ` +
   `${strongestClaims} crowns (brand hubs, caffeine guides, homepage picks and tiles) each resting on a label-read figure, ` +
+  `${homePicks} homepage pick cards held to their own can's figure, page and buy links, ` +
   `${markClaims} sourcing-mark checks (every brand-published caffeine figure marked, no label-read one), ` +
   `${sweepCells} caffeine cells swept across ${sweepTables} tables for a dropped qualifier, ` +
   `${proseClaims} prose figure checks across ${proseBlocks} blocks naming a can, ` +

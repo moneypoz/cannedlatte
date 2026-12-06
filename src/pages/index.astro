@@ -6,6 +6,7 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { allProducts, bestPages, brandCaffeineGuides, comparePairs, fullName, lattesOnly, shortName, fmt, caffeineFigure, caffeineCrownable } from '../lib/products';
 import Caffeine from '../components/Caffeine.astro';
+import CheckPrice from '../components/CheckPrice.astro';
 
 const products = await allProducts();
 
@@ -104,18 +105,30 @@ const jsonLd = {
   {picks.length > 0 && (
     <section class="picks">
       <h2 class="picks-h">Top picks from {lattes.length} lattes</h2>
+      {/* A card is an <article> rather than one big link, because it holds two
+          destinations: the can's page and a shop. data-pick names the can the
+          crown rests on; check-claims.mjs holds every link in the card to it. */}
       <div class="picks-grid">
         {picks.map((pick) => (
-          <a class="pick" href={`/latte/${pick.product.id}`}>
-            <span class="pick-media">
-              <Image src={displayImage(pick.product.data.image)!} alt="" height={120} densities={[1, 2]} format="webp" loading="lazy" />
-            </span>
-            <span class="pick-label">{pick.label}</span>
-            <span class="pick-name">{fullName(pick.product.data)}</span>
-            <span class="pick-stat">{pick.stat}</span>
-          </a>
+          <article class="pick" data-pick={pick.product.id}>
+            <a class="pick-main" href={`/latte/${pick.product.id}`}>
+              <span class="pick-media">
+                <Image src={displayImage(pick.product.data.image)!} alt="" height={120} densities={[1, 2]} format="webp" loading="lazy" />
+              </span>
+              <span class="pick-label">{pick.label}</span>
+              <span class="pick-name">{fullName(pick.product.data)}</span>
+              <span class="pick-stat">{pick.stat}</span>
+            </a>
+            <div class="pick-actions">
+              <CheckPrice product={pick.product.data} />
+              <a class="pick-read" href={`/latte/${pick.product.id}`}>Read the label</a>
+            </div>
+          </article>
         ))}
       </div>
+      {/* The disclosure sits with the first buy links on the page, not under the
+          table further down, which carries none. */}
+      <Disclosure />
     </section>
   )}
 
@@ -136,7 +149,6 @@ const jsonLd = {
 
   <ProductTable products={products} showType={true} />
   <p class="meta center" id="empty" hidden>No cans match. Try another filter.</p>
-  <Disclosure />
 
   <div class="row-link"><h2 style="margin:0">Newest cans</h2><a class="more" href="/new">See all →</a></div>
   <div class="grid">
@@ -233,11 +245,15 @@ const jsonLd = {
   }
   .picks-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   .pick {
-    display: flex; flex-direction: column; gap: 4px;
+    display: flex; flex-direction: column; gap: 8px;
     border: 1px solid var(--border); border-radius: var(--radius);
-    background: var(--card); padding: 10px; text-decoration: none; color: inherit;
+    background: var(--card); padding: 10px;
   }
   .pick:hover { border-color: var(--muted-foreground); }
+  .pick-main { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; flex: 1; }
+  .pick-main:hover .pick-name { text-decoration: underline; }
+  .pick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .pick-read { font-size: 12px; color: var(--muted-foreground); }
   .pick-media {
     display: grid; place-items: center; height: 120px; margin-bottom: 4px;
     background: var(--muted); border-radius: 8px; overflow: hidden;
