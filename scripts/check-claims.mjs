@@ -638,7 +638,7 @@ for (const f of existsSync('dist/caffeine') ? readdirSync('dist/caffeine') : [])
 // leader); a tile may legitimately stop crowning when an unverified can takes its
 // list, and that is a change to make deliberately, here.
 const HOME_PICK_FLOOR = 4, HOME_CROWN_FLOOR = 6;
-let homePicks = 0, homeCrowns = 0;
+let homePicks = 0, homeCrowns = 0, homeCounts = 0;
 if (existsSync('dist/index.html')) {
   const h = readFileSync('dist/index.html', 'utf8');
   const PICK_FIELD = { Strongest: 'caffeineMg', 'Least sugar': 'sugarG', 'Most protein': 'proteinG', 'Best value': 'pricePerCan' };
@@ -668,6 +668,31 @@ if (existsSync('dist/index.html')) {
     const field = /mg$/.test(metric) ? 'caffeineMg' : (BEST_CONFIG[m[1]]?.field ?? 'caffeineMg');
     homeCrowns++;
     crownCheck(`index.html tile /best/${m[1]}`, `${text(m[3])}`, [PRODUCTS[m[2]]], field);
+  }
+  // The sourcing counts: "56 of 102 cans label-checked in hand" (the badge, and
+  // again above "How we get the numbers") and "46 cans from brand figures,
+  // flagged". Both are counts of our own records, so both are recomputed here
+  // over every record, the denominator the homepage table uses. Two badges and one
+  // sourcing line render today; fewer means the wording changed under the check.
+  const records = Object.values(PRODUCTS);
+  const checked = records.filter((d) => d.verified === true).length;
+  const body = text(h);
+  const badges = [...body.matchAll(/(\d+) of (\d+) cans label-checked in hand/g)];
+  const sourced = [...body.matchAll(/(\d+) cans from brand figures, flagged/g)];
+  for (const b of badges) {
+    homeCounts++;
+    if (+b[1] !== checked || +b[2] !== records.length) {
+      failures.push(`index.html: "${b[0]}", but the records hold ${checked} label-verified cans of ${records.length}`);
+    }
+  }
+  for (const s of sourced) {
+    homeCounts++;
+    if (+s[1] !== records.length - checked) {
+      failures.push(`index.html: "${s[0]}", but ${records.length - checked} records are unverified`);
+    }
+  }
+  if (badges.length < 2 || sourced.length < 1) {
+    failures.push(`index.html: found ${badges.length} "N of M cans label-checked in hand" and ${sourced.length} "N cans from brand figures, flagged" — expected 2 and 1; the wording changed under the check`);
   }
   if (homePicks < HOME_PICK_FLOOR) {
     failures.push(`index.html: parsed ${homePicks} top-pick cards, under the floor of ${HOME_PICK_FLOOR} — the <article class="pick" data-pick> selector no longer matches the homepage, or a pick has gone`);
@@ -1699,7 +1724,7 @@ console.log(
   `${titleClaims} title claims across ${titled.reduce((a, [, n]) => a + n, 0)} pages ` +
   `[${titled.map(([k, n]) => `${k} ${n}`).join(', ')}], ` +
   `${strongestClaims} crowns (brand hubs, caffeine guides, homepage picks and tiles) each resting on a label-read figure, ` +
-  `${homePicks} homepage pick cards held to their own can's figure, page and buy links, ` +
+  `${homePicks} homepage pick cards held to their own can's figure, page and buy links, ${homeCounts} homepage sourcing counts recomputed, ` +
   `${markClaims} sourcing-mark checks (every brand-published caffeine figure marked, no label-read one), ` +
   `${sweepCells} caffeine cells swept across ${sweepTables} tables for a dropped qualifier, ` +
   `${proseClaims} prose figure checks across ${proseBlocks} blocks naming a can, ` +

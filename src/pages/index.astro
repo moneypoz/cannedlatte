@@ -58,6 +58,11 @@ const picks = PICK_SPECS.map(({ label, key, dir, stat }) => {
   return { label, product: winner, stat: stat(winner.data) };
 }).filter(Boolean) as { label: string; product: (typeof products)[number]; stat: string }[];
 const brands = new Set(products.map((p) => p.data.brandSlug)).size;
+// The badge and the sourcing line are counts of our own records, over the same
+// denominator as the table below (every can, not only lattes). check-claims.mjs
+// recomputes both from the records.
+const labelChecked = products.filter((p) => p.data.verified).length;
+const brandSourced = products.length - labelChecked;
 const updated = products.map((p) => p.data.updated).sort().at(-1);
 // Genuinely newest first. The cards carry no photos any more, so there is nothing
 // to gain from floating photographed cans up — that would just hide newer cans.
@@ -97,7 +102,7 @@ const jsonLd = {
 ---
 <Base title="Canned Latte" description="Every canned latte compared: caffeine, sugar, protein, milk and price per can. La Colombe, Starbucks, illy, Slate, Death Wish and more." jsonLd={jsonLd}>
   <div class="center">
-    <span class="status"><span class="dot"></span><b>{products.length} cans</b> · {brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--primary);font-weight:600">new →</a></span>
+    <span class="status"><span class="dot"></span><b class="badge-checked">{labelChecked} of {products.length} cans label-checked in hand</b> · {brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--primary);font-weight:600">new →</a></span>
     <h1>Every canned latte, <span class="hl">compared.</span></h1>
     <p class="lede">Real label numbers in one table. Click a column to sort, tap a filter to narrow it down, click a can for the full label and where to buy.</p>
   </div>
@@ -209,6 +214,7 @@ const jsonLd = {
   ))}
 
   <h2>How we get the numbers</h2>
+  <p class="meta counts-line"><span class="badge-checked">{labelChecked} of {products.length} cans label-checked in hand</span> · <span class="brand-sourced">{brandSourced} cans from brand figures, flagged</span> · {brands} brands</p>
   <p>Every spec starts from the brand's label, site, or press release and is date-stamped on the product page. Cans marked with an asterisk in the table above haven't been checked against a physical label yet; their product pages carry a <span class="tag warn">specs unverified</span> tag as well. We buy and photograph each one and update the record when we do. Caffeine varies batch to batch, so treat every figure as typical rather than exact.</p>
 </Base>
 

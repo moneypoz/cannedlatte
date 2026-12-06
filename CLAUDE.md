@@ -99,8 +99,8 @@ exist any more, and `Product` schema only with a real rating.
   a midpoint reads as a measurement. So if a range or ceiling record is ever the
   leader a `/best` title would crown, the build **stops** and a person decides what
   the title should claim; it is not silently downgraded to a count and not quietly
-  crowned. Today `/best/most-caffeine` is led by a range record that is unverified,
-  so it runs on a count and the stop is armed rather than firing.
+  crowned. Today `/best/most-caffeine` is led by a label-read, exact figure, so its
+  title crowns and the stop is armed rather than firing.
 
 - **A brand figure on a label-verified can is still a brand figure.** `verified`
   covers a record's panel. When the label prints no caffeine, the record carries the
