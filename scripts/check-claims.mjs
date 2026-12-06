@@ -1345,11 +1345,6 @@ const SUPERLATIVE_CLAIMS = [
     claim: 'The most protein of any can in our database',
     basis: 'Checked 2026-09-23: 25 g is the top proteinG, and /best/high-protein crowns the same figure from the same field.',
   },
-  {
-    where: 'products/starbucks-doubleshot-espresso-salted-caramel-cream.json',
-    claim: 'The most widely available latte in a can',
-    basis: 'Editorial judgement about shelf presence, not a figure we hold. Nothing here can confirm or falsify it; kept because it is true of the category, and recorded as opinion so nobody mistakes it for data.',
-  },
   // ---- /best list copy -----------------------------------------------------
   {
     where: 'listContent.ts -> least-sugar',
