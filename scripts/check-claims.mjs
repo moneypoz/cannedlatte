@@ -9,6 +9,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 
 const failures = [];
 let totalClaims = 0;
+let bestSortChecks = 0;   // /best tables whose marked column was held to the list's sort
 
 const text = (s) => s.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const num = (s) => parseFloat(String(s).replace('$', ''));
@@ -53,12 +54,15 @@ const COMPARE_PAIRS = [
  *  (dairy-free, oat milk). Read from source because whether a /best title is
  *  allowed to carry a superlative is a decision made there, and the rendered page
  *  does not reveal it. */
+/** Each list's sortField, read from the same source entries (it is the last key). */
+const BEST_SORT = {};
 const BEST_CONFIG = (() => {
   const arr = (SRC.match(/export const bestPages: BestPage\[\] = \[([\s\S]*?)\n\];/) || [])[1] ?? '';
   const out = {};
-  for (const m of arr.matchAll(/slug:\s*'([^']+)',([\s\S]*?)metricLabel:/g)) {
+  for (const m of arr.matchAll(/slug:\s*'([^']+)',([\s\S]*?)sortField:\s*'(\w+)'/g)) {
     const h = m[2].match(/headline:\s*\{\s*field:\s*'(\w+)',\s*lowerWins:\s*(true|false)/);
     out[m[1]] = h ? { field: h[1], lowerWins: h[2] === 'true' } : null;
+    BEST_SORT[m[1]] = m[3];
   }
   return out;
 })();
@@ -741,15 +745,50 @@ for (const f of existsSync('dist/best') ? readdirSync('dist/best') : []) {
   titlePages.best++;
   if (!(slug in BEST_CONFIG)) { failures.push(`best/${slug} built but is not in bestPages, so its title went unchecked`); continue; }
 
+  // The ranking column is the one marked data-sort-field, not "column 2": the
+  // table shows each figure once, with the sorted one moved next to Product. Held
+  // here: exactly one marked column, it is the list's own sortField, it sits next
+  // to Product, no column label repeats, and the rows really are in that order —
+  // by the records' own figures, so a range's midpoint ranks as the page sorts it,
+  // with cans that have no figure last. The headline check below reads that column.
+  const head = (h.match(/<thead[^>]*>([\s\S]*?)<\/thead>/) || [])[1] ?? '';
+  const ths = [...head.matchAll(/<th([^>]*)>([\s\S]*?)<\/th>/g)].map((m) => ({ attrs: m[1], label: text(m[2]) }));
+  const marked = ths.map((t, i) => [i, (t.attrs.match(/data-sort-field="(\w+)"/) || [])[1]]).filter(([, fld]) => fld);
+  const sortField = BEST_SORT[slug];
+  bestSortChecks++;
+  if (marked.length !== 1) { failures.push(`best/${slug}: ${marked.length} columns marked data-sort-field, expected exactly one`); continue; }
+  const [idx, markedField] = marked[0];
+  if (markedField !== sortField) failures.push(`best/${slug}: the marked column is ${markedField}, but the list sorts by ${sortField}`);
+  if (idx !== 1) failures.push(`best/${slug}: the sorted column is column ${idx + 1}, not next to Product`);
+  const labels = ths.map((t) => t.label);
+  const dupes = labels.filter((l, i) => labels.indexOf(l) !== i);
+  if (dupes.length) failures.push(`best/${slug}: column "${dupes[0]}" appears twice`);
+
   const rows = bodyRows(h).map((r) => {
     const c = rawCells(r);
     return {
       unverified: /tag warn/.test(c[0] ?? ''),
-      metric: num(text(c[1] ?? '')),
+      metric: num(text(c[idx] ?? '')),
       id: (/href="\/latte\/([^"]+)"/.exec(c[0] ?? '') || [])[1] ?? null,
     };
   });
   if (!rows.length) { failures.push(`best/${slug}: parsed 0 rows`); continue; }
+  {
+    const dir = (ths[idx].attrs.match(/aria-sort="(\w+)"/) || [])[1];
+    if (dir !== 'ascending' && dir !== 'descending') failures.push(`best/${slug}: the sorted column carries no aria-sort direction`);
+    const v = rows.map((r) => PRODUCTS[r.id]?.[markedField] ?? null);
+    const firstNull = v.indexOf(null);
+    if (firstNull >= 0 && v.slice(firstNull).some((x) => x != null)) {
+      failures.push(`best/${slug}: a can with no ${markedField} sits above one with a figure`);
+    }
+    const known = v.filter((x) => x != null);
+    for (let i = 1; i < known.length; i++) {
+      if (dir === 'descending' ? known[i] > known[i - 1] : known[i] < known[i - 1]) {
+        failures.push(`best/${slug}: rows are not in ${dir} ${markedField} order (${known[i - 1]} then ${known[i]})`);
+        break;
+      }
+    }
+  }
 
   const cfg = BEST_CONFIG[slug];
   const vals = rows.filter((r) => !Number.isNaN(r.metric));
@@ -1722,6 +1761,8 @@ const groups = [
   // Ten counts are recomputed today. The floor sits just under, so a scan that
   // stops finding listContent.ts loses most of them and trips it.
   ['hand-written fields', countFields, 'recomputed spelled-out counts', countChecks, 9],
+  // One per /best list: seven today, one per entry in bestPages.
+  ['/best lists', titlePages.best, 'sorted-column checks', bestSortChecks, 7],
 ];
 for (const [pageWhat, pageN, claimWhat, claimN, min] of groups) {
   if (pageN > 0 && claimN < min) {
@@ -1749,6 +1790,7 @@ console.log(
   `[${titled.map(([k, n]) => `${k} ${n}`).join(', ')}], ` +
   `${strongestClaims} crowns (brand hubs, caffeine guides, homepage picks and tiles) each resting on a label-read figure, ` +
   `${homePicks} homepage pick cards held to their own can's figure, page and buy links (${homeTieChecks} exact ties held to the buy-link tie-break), ${homeCounts} homepage sourcing counts recomputed, ` +
+  `${bestSortChecks} /best tables with one sorted column, next to Product and in the list's order, ` +
   `${markClaims} sourcing-mark checks (every brand-published caffeine figure marked, no label-read one), ` +
   `${sweepCells} caffeine cells swept across ${sweepTables} tables for a dropped qualifier, ` +
   `${proseClaims} prose figure checks across ${proseBlocks} blocks naming a can, ` +

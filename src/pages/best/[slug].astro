@@ -18,7 +18,24 @@ const updated = list.map((p) => p.data.updated).sort().at(-1);
 // row whose caffeine came from the brand carries a * on that figure instead, and
 // the * needs its footnote.
 const anyFieldMark = list.some((p) => caffeineFlag(p.data) === 'field');
-const caffeineRanked = page.metricLabel === 'Caffeine';
+// Each figure appears once. The column the list sorts by moves next to Product,
+// highlighted, with data-sort-field and aria-sort saying so; the rest keep their
+// order. aria-sort is static here (these tables are not click-sortable), and its
+// direction is read off the rendered rows, so it cannot disagree with them.
+// check-claims.mjs holds the marked column to the list's actual order.
+const COLUMNS = [
+  { key: 'caffeineMg', label: 'Caffeine' },
+  { key: 'sugarG', label: 'Sugar' },
+  { key: 'proteinG', label: 'Protein' },
+  { key: 'milk', label: 'Milk' },
+  { key: 'pricePerCan', label: 'Per can' },
+] as const;
+const columns = [
+  ...COLUMNS.filter((c) => c.key === page.sortField),
+  ...COLUMNS.filter((c) => c.key !== page.sortField),
+];
+const sortedVals = list.map((p) => p.data[page.sortField]).filter((v): v is number => v != null);
+const sortDir = sortedVals.length > 1 && sortedVals[0] > sortedVals.at(-1)! ? 'descending' : 'ascending';
 const content = listContent[page.slug];
 const jsonLd: Record<string, unknown>[] = [{
   '@context': 'https://schema.org',
@@ -76,17 +93,21 @@ for (const sentence of page.intro.match(/[^.]+\./g) ?? []) {
   </div>
   <div class="tablewrap">
     <table>
-      <thead><tr><th>Product</th><th>{page.metricLabel}</th><th>Caffeine</th><th>Sugar</th><th>Protein</th><th>Milk</th><th>Per can</th></tr></thead>
+      <thead><tr><th>Product</th>{columns.map((c) => c.key === page.sortField
+        ? <th class="sorted" data-sort-field={c.key} aria-sort={sortDir}>{c.label}</th>
+        : <th>{c.label}</th>)}</tr></thead>
       <tbody>
         {list.map((p) => (
           <tr>
             <td><a href={`/latte/${p.id}`}>{fullName(p.data)}</a>{!p.data.verified && <> <span class="tag warn">unverified</span></>}<div class="buyrow"><CheckPrice product={p.data} /></div></td>
-            <td class="num"><strong style="color:var(--primary)">{caffeineRanked ? <Caffeine p={p.data} covered /> : page.metric(p.data)}</strong></td>
-            <td class="num"><Caffeine p={p.data} covered /></td>
-            <td class="num">{fmt.g(p.data.sugarG)}</td>
-            <td class="num">{fmt.g(p.data.proteinG)}</td>
-            <td>{milkLabel[p.data.milk]}</td>
-            <td class="num">{fmt.usd(p.data.pricePerCan)}</td>
+            {columns.map((c) => {
+              const cell = c.key === 'caffeineMg' ? <Caffeine p={p.data} covered />
+                : c.key === 'sugarG' ? fmt.g(p.data.sugarG)
+                : c.key === 'proteinG' ? fmt.g(p.data.proteinG)
+                : c.key === 'milk' ? milkLabel[p.data.milk]
+                : fmt.usd(p.data.pricePerCan);
+              return <td class:list={[c.key !== 'milk' && 'num']}>{c.key === page.sortField ? <strong style="color:var(--primary)">{cell}</strong> : cell}</td>;
+            })}
           </tr>
         ))}
       </tbody>

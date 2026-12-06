@@ -98,8 +98,13 @@ export type BestPage = {
   intro: string;
   filter: (p: P) => boolean;
   sort: (a: P, b: P) => number;
+  /** How the leader's figure is written in the page's meta description and on the
+   *  homepage tile. Not a table column: the table shows each figure once. */
   metric: (p: P) => string;
-  metricLabel: string;
+  /** The field the list sorts by. Its column sits next to Product, highlighted and
+   *  marked aria-sort; check-claims.mjs holds the column to the sort. Last key in
+   *  each entry, where check-claims.mjs's source parser looks for it. */
+  sortField: Metric;
 };
 
 /** "Best for" pages. Each one sorts/filters the database; adding a product updates all of them. */
@@ -114,7 +119,7 @@ export const bestPages: BestPage[] = [
     filter: (p: P) => p.type === 'latte',
     sort: (a: P, b: P) => (a.sugarG ?? 999) - (b.sugarG ?? 999),
     metric: (p: P) => fmt.g(p.sugarG),
-    metricLabel: 'Sugar',
+    sortField: 'sugarG',
   },
   {
     slug: 'most-caffeine',
@@ -126,7 +131,7 @@ export const bestPages: BestPage[] = [
     filter: (p: P) => p.type === 'latte',
     sort: (a: P, b: P) => (b.caffeineMg ?? -1) - (a.caffeineMg ?? -1),
     metric: (p: P) => caffeineFigure(p),
-    metricLabel: 'Caffeine',
+    sortField: 'caffeineMg',
   },
   {
     slug: 'oat-milk',
@@ -137,7 +142,7 @@ export const bestPages: BestPage[] = [
     filter: (p: P) => p.milk === 'oat',
     sort: (a: P, b: P) => (b.caffeineMg ?? -1) - (a.caffeineMg ?? -1),
     metric: (p: P) => caffeineFigure(p),
-    metricLabel: 'Caffeine',
+    sortField: 'caffeineMg',
   },
   {
     slug: 'high-protein',
@@ -149,7 +154,7 @@ export const bestPages: BestPage[] = [
     filter: (p: P) => p.type === 'latte' && (p.proteinG ?? 0) > 0,
     sort: (a: P, b: P) => (b.proteinG ?? -1) - (a.proteinG ?? -1),
     metric: (p: P) => fmt.g(p.proteinG),
-    metricLabel: 'Protein',
+    sortField: 'proteinG',
   },
   {
     slug: 'cheapest-per-can',
@@ -161,7 +166,7 @@ export const bestPages: BestPage[] = [
     filter: (p: P) => p.type === 'latte' && p.pricePerCan != null,
     sort: (a: P, b: P) => (a.pricePerCan ?? 999) - (b.pricePerCan ?? 999),
     metric: (p: P) => fmt.usd(p.pricePerCan),
-    metricLabel: 'Per can',
+    sortField: 'pricePerCan',
   },
   {
     slug: 'no-added-sugar',
@@ -172,7 +177,7 @@ export const bestPages: BestPage[] = [
     filter: (p: P) => p.addedSugar === false,
     sort: (a: P, b: P) => (b.caffeineMg ?? -1) - (a.caffeineMg ?? -1),
     metric: (p: P) => fmt.g(p.sugarG),
-    metricLabel: 'Sugar',
+    sortField: 'caffeineMg',
   },
   {
     slug: 'dairy-free',
@@ -183,7 +188,7 @@ export const bestPages: BestPage[] = [
     filter: (p: P) => p.dairyFree,
     sort: (a: P, b: P) => (b.caffeineMg ?? -1) - (a.caffeineMg ?? -1),
     metric: (p: P) => milkLabel[p.milk],
-    metricLabel: 'Milk',
+    sortField: 'caffeineMg',
   },
 ];
 
