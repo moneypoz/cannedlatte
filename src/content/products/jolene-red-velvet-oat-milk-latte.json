@@ -15,7 +15,18 @@
   "packPrice": null,
   "packSize": null,
   "retailers": [],
-  "buyLinks": [],
+  "buyLinks": [
+    {
+      "label": "Amazon (12-pack)",
+      "url": "https://link.amazon/B0aoUJWlK",
+      "affiliate": true
+    },
+    {
+      "label": "Jolene Coffee",
+      "url": "https://jolenecoffee.com/products/jolene-red-red-velvet-oat-milk-latte",
+      "affiliate": false
+    }
+  ],
   "upc": "850084631016",
   "verified": true,
   "updated": "2026-11-11",
@@ -29,6 +40,6 @@
   "caffeineNote": "Label: 118 mg per can, printed above the nutrition panel",
   "milk": "oat",
   "dairyFree": true,
-  "summary": "Red velvet on Jolene's oat milk latte, sold as Red and read off a can in hand. The panel is topped with 118 mg of caffeine for the 8 fl oz can, the same figure the Gold prints, at 120 calories with 1 g of protein. All 10 g of its sugar is added, sweetened with organic coconut sugar, and the can carries the Fair Trade Certified mark. Made in a facility that also processes tree nuts. No price yet: we have not confirmed where Jolene sells it online.",
+  "summary": "Red velvet on Jolene's oat milk latte, sold as Red and read off a can in hand. The panel is topped with 118 mg of caffeine for the 8 fl oz can, the same figure the Gold prints, at 120 calories with 1 g of protein. All 10 g of its sugar is added, sweetened with organic coconut sugar, and the can carries the Fair Trade Certified mark. Made in a facility that also processes tree nuts. No price yet: we have not confirmed a per-can price.",
   "image": "/images/products/jolene-red-velvet-oat-milk-latte.jpg"
 }

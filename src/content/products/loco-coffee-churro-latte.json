@@ -15,7 +15,13 @@
   "packPrice": null,
   "packSize": null,
   "retailers": [],
-  "buyLinks": [],
+  "buyLinks": [
+    {
+      "label": "Target (12-pack)",
+      "url": "https://www.target.com/p/loco-coffee-churro-oat-milk-latte/-/A-1005097801",
+      "affiliate": false
+    }
+  ],
   "upc": "850019447101",
   "verified": true,
   "updated": "2026-10-25",
@@ -29,6 +35,6 @@
   "caffeineNote": "Label: 200 mg per can, printed on the front; caffeine is also added as an ingredient, on top of what the coffee carries",
   "milk": "oat",
   "dairyFree": true,
-  "summary": "Churro flavor on Loco's zero-sugar oat milk cold brew, read off a can in hand. The front prints 200 mg of caffeine, 0 g of sugar and 80 calories in 11 fl oz; the panel shows 0 g total and 0 g added sugars and 1 g of protein, with sucralose doing the sweetening and caffeine added on top of the coffee. No price yet: we have not confirmed where Loco sells it online.",
+  "summary": "Churro flavor on Loco's zero-sugar oat milk cold brew, read off a can in hand. The front prints 200 mg of caffeine, 0 g of sugar and 80 calories in 11 fl oz; the panel shows 0 g total and 0 g added sugars and 1 g of protein, with sucralose doing the sweetening and caffeine added on top of the coffee. No price yet: we have not confirmed a per-can price.",
   "image": "/images/products/loco-coffee-churro-latte.jpg"
 }

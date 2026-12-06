@@ -15,7 +15,18 @@
   "packPrice": null,
   "packSize": null,
   "retailers": [],
-  "buyLinks": [],
+  "buyLinks": [
+    {
+      "label": "Amazon (12-pack)",
+      "url": "https://link.amazon/B0iW0RGa4",
+      "affiliate": true
+    },
+    {
+      "label": "Target (12-pack)",
+      "url": "https://www.target.com/p/cold-brew-latte-french-toast-11-oz-pack-of-12/-/A-93056162",
+      "affiliate": false
+    }
+  ],
   "verified": true,
   "updated": "2026-11-09",
   "sources": [

@@ -15,7 +15,18 @@
   "retailers": [
     "Meijer"
   ],
-  "buyLinks": [],
+  "buyLinks": [
+    {
+      "label": "Amazon",
+      "url": "https://link.amazon/B08P12BH5",
+      "affiliate": true
+    },
+    {
+      "label": "H-E-B",
+      "url": "https://www.heb.com/product-detail/la-colombe-vanilla-matcha-latte/16785528",
+      "affiliate": false
+    }
+  ],
   "upc": "604913006717",
   "verified": true,
   "updated": "2026-10-04",
