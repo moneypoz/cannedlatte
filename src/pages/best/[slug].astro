@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Disclosure from '../../components/Disclosure.astro';
 import { allProducts, bestPages, fullName, fmt, milkLabel, bestHeadline, caffeineFlag } from '../../lib/products';
 import Caffeine from '../../components/Caffeine.astro';
+import CheckPrice from '../../components/CheckPrice.astro';
 import UnverifiedNote from '../../components/UnverifiedNote.astro';
 import { listContent } from '../../lib/listContent';
 
@@ -79,7 +80,7 @@ for (const sentence of page.intro.match(/[^.]+\./g) ?? []) {
       <tbody>
         {list.map((p) => (
           <tr>
-            <td><a href={`/latte/${p.id}`}>{fullName(p.data)}</a>{!p.data.verified && <> <span class="tag warn">unverified</span></>}</td>
+            <td><a href={`/latte/${p.id}`}>{fullName(p.data)}</a>{!p.data.verified && <> <span class="tag warn">unverified</span></>}<div class="buyrow"><CheckPrice product={p.data} /></div></td>
             <td class="num"><strong style="color:var(--primary)">{caffeineRanked ? <Caffeine p={p.data} covered /> : page.metric(p.data)}</strong></td>
             <td class="num"><Caffeine p={p.data} covered /></td>
             <td class="num">{fmt.g(p.data.sugarG)}</td>
@@ -102,3 +103,8 @@ for (const sentence of page.intro.match(/[^.]+\./g) ?? []) {
     </div>
   )}
 </Base>
+
+<style>
+  .buyrow { margin-top: 5px; }
+  .buyrow:empty { display: none; }
+</style>

@@ -20,6 +20,22 @@ export async function allProducts(): Promise<Product[]> {
 
 export const lattesOnly = (items: Product[]) => items.filter((p) => p.data.type === 'latte');
 
+/* ---- buy links ----------------------------------------------------------
+ * `buyLinks` in a record is every place we can send a reader, in the order the
+ * product page lists them. A compact "Check price" button has room for one, and
+ * takes the affiliate link where there is one, otherwise the first. A can with no
+ * link returns null and renders no button at all: never a greyed-out one.
+ *
+ * buyRel is the one place the rel attribute is decided. An affiliate link is paid
+ * placement as far as a search engine is concerned, and must say so with
+ * rel="sponsored"; check-urls.mjs fails any affiliate URL in dist/ that doesn't.
+ */
+export type BuyLink = P['buyLinks'][number];
+export const primaryBuyLink = (p: P): BuyLink | null => p.buyLinks.find((l) => l.affiliate) ?? p.buyLinks[0] ?? null;
+export const buyRel = (l: BuyLink) => (l.affiliate ? 'sponsored nofollow noopener' : 'noopener');
+/** "Amazon (12-pack)" -> "Amazon": the pack size belongs on the product page. */
+export const storeName = (l: BuyLink) => l.label.replace(/\s*\([^)]*\)\s*$/, '');
+
 /** Who tasted the cans. One person buys them, drinks them and writes the notes, and
  *  /about says so in the first person — so the byline on a review and the author in
  *  its Review schema are the same human, named here once rather than typed into each.

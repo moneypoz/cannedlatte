@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import ProductTable from '../../components/ProductTable.astro';
 import Disclosure from '../../components/Disclosure.astro';
 import Caffeine from '../../components/Caffeine.astro';
-import { allProducts, caffeineGuideFor, fmt, milkLabel, brandTitle, caffeineFigure, isQualified, caffeineChecked, caffeineCrownable } from '../../lib/products';
+import { allProducts, caffeineGuideFor, fmt, milkLabel, brandTitle, caffeineFigure, isQualified, caffeineChecked, caffeineCrownable, buyRel } from '../../lib/products';
 
 export async function getStaticPaths() {
   const products = await allProducts();
@@ -178,7 +178,7 @@ const desc = `${name} canned lattes compared side by side: caffeine content, sug
   <p class="eyebrow"><a href="/">Canned Latte</a> · <a href="/brands">Brands</a> · {name}</p>
   <h1>{name} canned lattes</h1>
   <p class="lede">Every {name} {items.some((p) => p.data.base === 'tea') ? 'can' : 'coffee in a can'} we track, side by side.</p>
-  {buy && <p><a class="btn" href={buy.url} rel={buy.affiliate ? 'sponsored nofollow noopener' : 'noopener'} target="_blank">Shop {name}</a></p>}
+  {buy && <p><a class="btn" href={buy.url} rel={buyRel(buy)} target="_blank">Shop {name}</a></p>}
   <ProductTable products={items} showType={true} />
   <Disclosure />
 

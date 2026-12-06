@@ -309,6 +309,49 @@ if (existsSync('public/_redirects')) {
   }
 }
 
+// ---- every affiliate link says it is one ----
+// An affiliate link is paid placement as far as a search engine is concerned, and
+// Google asks for rel="sponsored" on it. buyRel in src/lib/products.ts decides the
+// attribute, but buy links render from four places (product pages, compare pages,
+// brand hubs, the /best rows and top picks through CheckPrice), and one written by
+// hand with a bare rel="noopener" would look exactly like the rest on the page.
+//
+// An affiliate URL is any URL a record marks `affiliate: true`, plus any Amazon
+// short link or tagged Amazon URL wherever it turns up: a link typed straight into
+// a page never passes through a record. The floor is the records' own affiliate
+// links, since each renders at least once on its product page; a scan that finds
+// fewer has stopped seeing links, not stopped finding problems.
+let affiliateAnchors = 0;
+{
+  const recordAffiliate = new Set();
+  for (const f of readdirSync('src/content/products').filter((f) => f.endsWith('.json'))) {
+    for (const l of JSON.parse(readFileSync(`src/content/products/${f}`, 'utf8')).buyLinks ?? []) {
+      if (l.affiliate) recordAffiliate.add(l.url);
+    }
+  }
+  const isAffiliate = (url) =>
+    recordAffiliate.has(url) ||
+    /^https?:\/\/(amzn\.to|link\.amazon)\//.test(url) ||
+    (/^https?:\/\/(www\.)?amazon\.[a-z.]+\//.test(url) && /[?&]tag=/.test(url));
+  const attr = (tag, name) => decode((tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1] ?? '');
+  for (const file of pages) {
+    for (const [tag] of readFileSync(file, 'utf8').matchAll(/<a\s[^>]*>/g)) {
+      const href = attr(tag, 'href');
+      if (!isAffiliate(href)) continue;
+      affiliateAnchors++;
+      if (!attr(tag, 'rel').split(/\s+/).includes('sponsored')) {
+        failures.push(`${file}: affiliate link ${href} has rel="${attr(tag, 'rel')}" — an affiliate link must carry rel="sponsored" (use buyRel)`);
+      }
+    }
+  }
+  if (pages.length > 0 && affiliateAnchors < recordAffiliate.size) {
+    failures.push(
+      `found only ${affiliateAnchors} affiliate links in dist/ for ${recordAffiliate.size} affiliate URLs in the records — ` +
+      `each renders at least once on its product page, so the link selector is broken`,
+    );
+  }
+}
+
 // ---- no two indexable pages share a title or a description ----
 // Google shows the title as the result's headline, so two pages carrying the same
 // one are two results nobody can tell apart, and on a site this templated that
@@ -375,6 +418,7 @@ console.log(
   `all resolve to one of ${cardFiles.size} real image file(s) in dist/. ` +
   `${lastmodChecks} sitemap <lastmod> dates match their records; every other URL carries none. ` +
   `${redirectRules} redirect rules all land on a page that builds. ` +
+  `${affiliateAnchors} affiliate links all carry rel="sponsored". ` +
   `${titled} indexable pages carry unique titles and descriptions.` +
   (warnings.length ? ` ${warnings.length} long meta description(s) — see above.` : ` All ${described} meta descriptions within ${DESC_WARN_AT} chars.`)
 );

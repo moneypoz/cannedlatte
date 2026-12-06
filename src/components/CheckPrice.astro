@@ -1,0 +1,26 @@
+---
+// One compact buy button for a can, for places with room for one link: a /best row,
+// a top-pick card. The product page keeps the full list (BuyLinks.astro).
+//
+// No link, no button. A can we can't send anyone to shows where it is sold, as
+// plain text, if we know; otherwise nothing at all.
+import type { P } from '../lib/products';
+import { primaryBuyLink, buyRel, storeName } from '../lib/products';
+interface Props { product: P }
+const { product } = Astro.props;
+const link = primaryBuyLink(product);
+---
+{link
+  ? <a class="checkprice" href={link.url} rel={buyRel(link)} target="_blank">Check price at {storeName(link)}</a>
+  : product.retailers.length > 0 && <span class="soldat">Sold at {product.retailers.join(', ')}</span>}
+
+<style>
+  .checkprice {
+    display: inline-flex; align-items: center; height: 26px; padding: 0 11px;
+    border-radius: 999px; border: 1px solid var(--primary); color: var(--primary);
+    font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    font-family: var(--sans);
+  }
+  .checkprice:hover { background: var(--primary); color: var(--primary-foreground); }
+  .soldat { font-family: var(--mono); font-size: 12px; color: var(--muted-foreground); }
+</style>
