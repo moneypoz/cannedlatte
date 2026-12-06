@@ -17,6 +17,11 @@
   ],
   "buyLinks": [
     {
+      "label": "Amazon (12-pack)",
+      "url": "https://link.amazon/B00VeJvJx",
+      "affiliate": true
+    },
+    {
       "label": "La Colombe",
       "url": "https://www.lacolombe.com/collections/lattes",
       "affiliate": false
