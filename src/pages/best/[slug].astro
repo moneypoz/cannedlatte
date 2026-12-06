@@ -88,7 +88,7 @@ for (const sentence of page.intro.match(/[^.]+\./g) ?? []) {
     <h1>{page.title}</h1>
     <p class="lede">{page.intro}</p>
   </div>
-  <div class="pills" role="group" aria-label="Lists" style="justify-content:center">
+  <div class="pills centered" role="group" aria-label="Lists">
     {bestPages.map((b) => <a href={`/best/${b.slug}`} class:list={['pill', b.slug === page.slug && 'on']}>{b.short}</a>)}
   </div>
   <div class="tablewrap">
@@ -124,6 +124,23 @@ for (const sentence of page.intro.match(/[^.]+\./g) ?? []) {
     </div>
   )}
 </Base>
+
+<script>
+  // On a narrow screen the list pills scroll sideways, and the current list's
+  // pill can start out of view. Scroll the row (only the row: scrollIntoView
+  // would move the page too) so it sits in the middle. Without JS the row still
+  // starts at the first pill, which is reachable.
+  // Measured after the web fonts load: the pills widen when Plus Jakarta Sans
+  // swaps in, and a position taken before that lands short.
+  const row = document.querySelector<HTMLElement>('.pills.centered');
+  const on = row?.querySelector<HTMLElement>('.pill.on');
+  const centre = () => {
+    if (!row || !on || row.scrollWidth <= row.clientWidth) return;
+    const r = on.getBoundingClientRect(), c = row.getBoundingClientRect();
+    row.scrollLeft += (r.left - c.left) - (c.width - r.width) / 2;
+  };
+  document.fonts.ready.then(centre);
+</script>
 
 <style>
   .buyrow { margin-top: 5px; }
