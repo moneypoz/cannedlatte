@@ -1759,6 +1759,65 @@ if (existsSync('dist/table.html')) {
   else if (parseInt(m[1], 10) !== n) failures.push(`table.html: title counts ${m[1]} cans, the table lists ${n}`);
 }
 
+// (f) the full table's default order, and the brand tile that stands in for a
+// photo. The homepage and /table list label-checked cans first, then the rest,
+// each group in brand-then-name order — a default order, not a ranking, and the
+// note above the table says so. A can with no photo shows its brand's initials
+// (brandInitials in src/lib/names.ts), hidden from screen readers; a can with a
+// photo shows the photo. Copied here because plain node cannot import TypeScript,
+// and pinned to known outputs so the copy cannot drift.
+const brandInitials = (brand) => {
+  const [first, ...rest] = brand.split(/\s+/);
+  const core = (first + (' ' + rest.join(' ')).replace(/\s+(?:Sport|Coffee|Roasting|Brewing|Brew|Company|Co\.)(?=\s|$)/gi, '')).trim();
+  const words = core.split(/\s+/).filter((w) => /[a-z0-9]/i.test(w) && !/^(?:and|the|of)$/i.test(w));
+  return (words.length >= 2 ? words[0][0] + words[1][0] : (words[0] ?? brand)[0]).toUpperCase();
+};
+for (const [b, want] of [['Pop & Bottle', 'PB'], ['RISE Brewing Co.', 'R'], ['La Colombe', 'LC'], ['Great Lakes Coffee Roasting Company', 'GL'], ['illy', 'I'], ['Mr. Brown', 'MB']]) {
+  if (brandInitials(b) !== want) failures.push(`check-claims brandInitials copy: "${b}" gives "${brandInitials(b)}", expected "${want}" — resync with src/lib/names.ts`);
+}
+const TILE_TIP = "No photo yet. We haven't had this can in hand.";
+const byBrandThenName = Object.entries(PRODUCTS)
+  .sort(([, a], [, b]) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+const DEFAULT_ORDER = [...byBrandThenName.filter(([, r]) => r.verified), ...byBrandThenName.filter(([, r]) => !r.verified)].map(([id]) => id);
+let orderChecks = 0, tileChecks = 0, tilePages = 0;
+const tablePagesToRead = [
+  ['index.html', true], ['table.html', true],
+  ...(existsSync('dist/brands') ? readdirSync('dist/brands').filter((f) => f.endsWith('.html')).map((f) => [`brands/${f}`, false]) : []),
+];
+for (const [f, ordered] of tablePagesToRead) {
+  if (!existsSync(`dist/${f}`)) continue;
+  const h = readFileSync(`dist/${f}`, 'utf8');
+  const tb = h.match(/<table id="products"[\s\S]*?<tbody[^>]*>([\s\S]*?)<\/tbody>/);
+  if (!tb) { if (ordered) failures.push(`${f}: no #products table found`); continue; }
+  tilePages++;
+  const ids = [];
+  for (const [, row] of tb[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const id = (row.match(/href="\/latte\/([^"]+)"/) || [])[1];
+    const r = PRODUCTS[id];
+    if (!r) { failures.push(`${f}: table row links to ${id}, which is no record`); continue; }
+    ids.push(id);
+    tileChecks++;
+    const tile = row.match(/<span class="thumb thumb-ph"([^>]*)>([\s\S]*?)<\/span>/);
+    const photo = /<img[^>]*class="thumb"/.test(row);
+    if (r.image) {
+      if (!photo || tile) failures.push(`${f}: ${id} has a photo but its row shows ${tile ? 'a brand tile' : 'no image'}`);
+      continue;
+    }
+    if (!tile) { failures.push(`${f}: ${id} has no photo and its row shows no brand tile`); continue; }
+    const [, attrs, inner] = tile;
+    if (text(inner) !== brandInitials(r.brand)) failures.push(`${f}: brand tile for ${id} reads "${text(inner)}", expected "${brandInitials(r.brand)}" from "${r.brand}"`);
+    if (!/aria-hidden="true"/.test(attrs)) failures.push(`${f}: brand tile for ${id} is not aria-hidden, so a screen reader reads the initials`);
+    if (text((attrs.match(/data-tip="([^"]*)"/) || [])[1] ?? '') !== TILE_TIP) failures.push(`${f}: brand tile for ${id} lacks the note "${TILE_TIP}"`);
+  }
+  if (!ordered) continue;
+  orderChecks++;
+  const first = ids.findIndex((id, i) => id !== DEFAULT_ORDER[i]);
+  if (ids.length !== DEFAULT_ORDER.length || first !== -1) {
+    failures.push(`${f}: table is not in the default order (label-checked first, then brand and name) — row ${first + 1} is ${ids[first] ?? '(none)'}, expected ${DEFAULT_ORDER[first] ?? '(none)'}`);
+  }
+  if (!/id="order-note"[^>]*>[^<]*label-checked cans first[^<]*Not a ranking/i.test(h)) failures.push(`${f}: the note saying the table opens label-checked first, and is not a ranking, is missing`);
+}
+
 totalClaims = strongestClaims + markClaims + compareClaims + caffeineClaims + guideClaims + discloseClaims + titleClaims + sweepCells + proseClaims + ratingClaims + superlativeClaims + countChecks;
 
 // ---- the zero-coverage guard ----
@@ -1813,6 +1872,10 @@ const groups = [
   ['hand-written fields', countFields, 'recomputed spelled-out counts', countChecks, 9],
   // One per /best list: seven today, one per entry in bestPages.
   ['/best lists', titlePages.best, 'sorted-column checks', bestSortChecks, 7],
+  // The homepage and /table, each held to the default order.
+  ['full tables', tilePages, 'default-order checks', orderChecks, 2],
+  // Every row of the homepage, /table and the brand hubs: 102 cans, three times.
+  ['tables', tilePages, 'photo-or-brand-tile rows', tileChecks, 290],
 ];
 for (const [pageWhat, pageN, claimWhat, claimN, min] of groups) {
   if (pageN > 0 && claimN < min) {
@@ -1841,6 +1904,7 @@ console.log(
   `${strongestClaims} crowns (brand hubs, caffeine guides, homepage picks and tiles) each resting on a label-read figure, ` +
   `${homePicks} homepage pick cards held to their own can's figure, page and buy links (${homeTieChecks} exact ties held to the buy-link tie-break), ${homeCounts} homepage sourcing counts recomputed, ` +
   `${bestSortChecks} /best tables with one sorted column, next to Product and in the list's order, ` +
+  `${orderChecks} full tables in the default order (label-checked first), ${tileChecks} rows across ${tilePages} tables showing a photo or a brand tile, ` +
   `${markClaims} sourcing-mark checks (every brand-published caffeine figure marked, no label-read one), ` +
   `${sweepCells} caffeine cells swept across ${sweepTables} tables for a dropped qualifier, ` +
   `${proseClaims} prose figure checks across ${proseBlocks} blocks naming a can, ` +
