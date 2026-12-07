@@ -102,7 +102,8 @@ const listTiles = bestPages.map((b) => {
 // Hero photos: our own shots of cans in hand, never brand renders. Each caption is
 // the can's name from its record, and links to its page; check-claims.mjs holds
 // the caption and link to the same record. A small tile may carry a shorter
-// caption, which has to be the start of that record's name and name no other can.
+// caption, which has to be the start of that record's name (or of that name with
+// the brand cut to coreBrand(), "Jolene" for "Jolene Coffee") and name no other can.
 // `tint` sets a photo shot on a light ground into a tinted tile like the others.
 // The large photo is a fixed 3:4 box and the small tiles split its height, so the
 // grid is sized before any image arrives and never jumps while they load.
@@ -111,8 +112,8 @@ const HERO_SHOTS: { id: string; file: string; alt: string; caption?: string; tin
     alt: "A hand holding a can of La Colombe S'mores Draft Latte beside a glass mug of it poured over ice, on a porch railing" },
   { id: 'la-colombe-pumpkin-spice-draft-latte', file: 'la-colombe-pumpkin-spice-draft-latte-tasting.jpg', caption: 'La Colombe Pumpkin Spice',
     alt: 'A hand holding a can of La Colombe Pumpkin Spice Draft Latte in front of pink chrysanthemums' },
-  { id: 'slate-mocha-latte', file: 'slate-mocha-latte.jpg', caption: 'Slate Mocha', tint: true,
-    alt: 'Front and back of a Slate Mocha Latte can, the back showing its Nutrition Facts panel' },
+  { id: 'jolene-white-oat-milk-latte', file: 'jolene-white-oat-milk-latte-label.jpg', caption: 'Jolene White Oat Milk',
+    alt: 'Two cans of Jolene Coffee White Oat Milk Latte on a store shelf, one showing the front and the other its Nutrition Facts panel' },
 ];
 const heroShots = HERO_SHOTS.map((s) => {
   const product = products.find((p) => p.id === s.id);

@@ -730,6 +730,20 @@ if (existsSync('dist/index.html')) {
   // Hero photos: each caption names a real can by its record name, links only to
   // that can's page, and carries real alt text. A caption naming one can over
   // another's photo is the failure this exists for.
+  // Copies of fullName and coreBrand in src/lib/names.ts (plain node cannot import
+  // TypeScript). The self-test below pins the copy to known outputs, so the two
+  // cannot drift apart unnoticed.
+  const dedupe = (s) => s.replace(/\b(\w+)(\s+\1\b)+/gi, '$1');
+  const full = (r) => dedupe(`${r.brand} ${r.name}`);
+  const coreBrand = (brand) => {
+    const [first, ...rest] = brand.split(/\s+/);
+    return (first + (' ' + rest.join(' ')).replace(/\s+(?:Sport|Coffee|Roasting|Brewing|Brew|Company|Co\.)(?=\s|$)/gi, '')).trim();
+  };
+  for (const [b, want] of [['Jolene Coffee', 'Jolene'], ['Great Lakes Coffee Roasting Company', 'Great Lakes'], ['Death Wish Coffee', 'Death Wish'], ['La Colombe', 'La Colombe'], ['Throne Sport Coffee', 'Throne']]) {
+    if (coreBrand(b) !== want) failures.push(`check-claims coreBrand copy: "${b}" gives "${coreBrand(b)}", expected "${want}" — resync with src/lib/names.ts`);
+  }
+  const nameForms = (r) => [...new Set([full(r), dedupe(`${coreBrand(r.brand)} ${r.name}`)])];
+  const startsName = (c, n) => n === c || n.startsWith(c + ' ');
   let heroShots = 0;
   for (const m of h.matchAll(/<figure class="[^"]*hh-shot[^"]*" data-hero="([^"]+)"[^>]*>([\s\S]*?)<\/figure>/g)) {
     heroShots++;
@@ -740,16 +754,19 @@ if (existsSync('dist/index.html')) {
     if (alt.trim().length < 20) failures.push(`index.html: hero photo for ${id} has alt "${alt}" — describe the photo`);
     if (!/<img[^>]*\bwidth="\d+"[^>]*\bheight="\d+"|<img[^>]*\bheight="\d+"[^>]*\bwidth="\d+"/.test(inner)) failures.push(`index.html: hero photo for ${id} has no fixed width and height, so the page jumps as it loads`);
     const cap = (inner.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/) || [])[1] ?? '';
-    // The caption is the record's full name, or a shortening of it that starts it
-    // word for word and starts no other record's name: "Slate Mocha" is
-    // Slate Mocha Latte and nothing else; "La Colombe" starts dozens, and fails.
-    const full = (r) => `${r.brand} ${r.name}`.replace(/\b(\w+)(\s+\1\b)+/gi, '$1'); // fullName, src/lib/names.ts
-    const startsName = (c, n) => n === c || n.startsWith(c + ' ');
+    // The caption is a record's name, or a shortening of it that starts it word for
+    // word and starts no other record's name: "Slate Mocha" is Slate Mocha Latte and
+    // nothing else; "La Colombe" starts dozens, and fails. A name has two accepted
+    // forms: the full name, and the same name with the brand cut to coreBrand()
+    // ("Jolene Coffee" -> "Jolene"). The short form is computed, never typed, so a
+    // caption cannot invent its own abbreviation; uniqueness is tested against both
+    // forms of every other record.
     const capText = text(cap);
-    if (!startsName(capText, full(d))) {
-      failures.push(`index.html: hero photo for ${id} is captioned "${capText}", which does not start its record's name "${full(d)}"`);
+    const mine = nameForms(d);
+    if (!mine.some((n) => startsName(capText, n))) {
+      failures.push(`index.html: hero photo for ${id} is captioned "${capText}", which starts neither of its record's names "${mine.join('" or "')}"`);
     } else {
-      const others = Object.entries(PRODUCTS).filter(([oid, r]) => oid !== id && startsName(capText, full(r))).map(([oid]) => oid);
+      const others = Object.entries(PRODUCTS).filter(([oid, r]) => oid !== id && nameForms(r).some((n) => startsName(capText, n))).map(([oid]) => oid);
       if (others.length) failures.push(`index.html: hero caption "${capText}" for ${id} also names ${others.join(', ')} — lengthen it until it names one can`);
     }
     for (const href of [...cap.matchAll(/href="([^"]+)"/g)].map((x) => x[1])) {
