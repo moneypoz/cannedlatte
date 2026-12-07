@@ -4,7 +4,7 @@ import BuyLinks from '../../components/BuyLinks.astro';
 import Disclosure from '../../components/Disclosure.astro';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { allProducts, caffeineGuideFor, comparisonsFor, fmt, milkLabel, typeLabel, fullName, productTitle, caffeineFigure, caffeineFlag, REVIEWER } from '../../lib/products';
+import { allProducts, hubBrandSlugs, caffeineGuideFor, comparisonsFor, fmt, milkLabel, typeLabel, fullName, productTitle, caffeineFigure, caffeineFlag, REVIEWER } from '../../lib/products';
 import Caffeine from '../../components/Caffeine.astro';
 import UnverifiedNote from '../../components/UnverifiedNote.astro';
 import { editionsFor } from '../../lib/editions';
@@ -19,6 +19,9 @@ export async function getStaticPaths() {
 }
 const { product, all } = Astro.props;
 const p = product.data;
+// A one-can brand has no hub (see hubBrandSlugs): its name is plain text here and
+// the breadcrumb goes straight from the site to the can.
+const hasHub = hubBrandSlugs(all).has(p.brandSlug);
 const heroImage = p.image
   ? productImages[`../../assets/products/${p.image.split('/').pop()}`]?.default
   : undefined;
@@ -166,8 +169,8 @@ jsonLd.push({
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Canned Latte', item: 'https://cannedlatte.com/' },
-    { '@type': 'ListItem', position: 2, name: p.brand, item: `https://cannedlatte.com/brands/${p.brandSlug}` },
-    { '@type': 'ListItem', position: 3, name: p.name },
+    ...(hasHub ? [{ '@type': 'ListItem', position: 2, name: p.brand, item: `https://cannedlatte.com/brands/${p.brandSlug}` }] : []),
+    { '@type': 'ListItem', position: hasHub ? 3 : 2, name: p.name },
   ],
 });
 ---
@@ -175,7 +178,7 @@ jsonLd.push({
       image={p.image} imageAlt={p.image ? `${name} can` : undefined}>
   <div class="product-top">
     <div class="product-info">
-      <p class="eyebrow"><a href={`/brands/${p.brandSlug}`}>{p.brand}</a> · <span class="tag">{typeLabel[p.type]}</span>{!p.verified && <> <span class="tag warn">specs unverified</span></>}</p>
+      <p class="eyebrow">{hasHub ? <a href={`/brands/${p.brandSlug}`}>{p.brand}</a> : p.brand} · <span class="tag">{typeLabel[p.type]}</span>{!p.verified && <> <span class="tag warn">specs unverified</span></>}</p>
       <h1>{name}</h1>
       <p class="lede">{p.summary}</p>
 

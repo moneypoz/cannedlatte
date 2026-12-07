@@ -27,7 +27,26 @@ export async function allProducts(): Promise<Product[]> {
 export const labelCheckedFirst = (items: Product[]) =>
   [...items].sort((a, b) => Number(b.data.verified) - Number(a.data.verified));
 
-export const lattesOnly =(items: Product[]) => items.filter((p) => p.data.type === 'latte');
+/* ---- brand hubs ---------------------------------------------------------
+ * A brand has a hub at /brands/<brandSlug> once we track two of its cans. A
+ * one-can hub restated its can's own page (same table row, same buy link, the
+ * same caffeine sentence): the templated near-duplicate the September 2026 spam
+ * update punished. Those were folded in December 2026, and each one's URL 301s
+ * to its can in public/_redirects. A one-can brand keeps a hub only when named
+ * here with the reason. When a folded brand gains a second can its hub comes
+ * back on its own, and check-urls.mjs fails until its redirect is removed.
+ * check-urls.mjs reads this map from source: keep it a literal. */
+export const KEEP_ONE_CAN_HUBS = new Map<string, string>([
+  ['starbucks', 'Espresso & Cream and Espresso & Cream Light are being added once photographed (decided 2026-12-07).'],
+]);
+export const HUB_MIN_CANS = 2;
+export const hubBrandSlugs = (items: Product[]) => {
+  const n = new Map<string, number>();
+  for (const p of items) n.set(p.data.brandSlug, (n.get(p.data.brandSlug) ?? 0) + 1);
+  return new Set([...n].filter(([slug, c]) => c >= HUB_MIN_CANS || KEEP_ONE_CAN_HUBS.has(slug)).map(([slug]) => slug));
+};
+
+export const lattesOnly = (items: Product[]) => items.filter((p) => p.data.type === 'latte');
 
 /* ---- buy links ----------------------------------------------------------
  * `buyLinks` in a record is every place we can send a reader, in the order the

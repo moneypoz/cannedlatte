@@ -134,7 +134,7 @@ const jsonLd = {
     <div class="hh-text">
       {/* Badge on its own line, the rest under it: in a half-width column the old
           single pill wrapped and opened its second line with a stray "·". */}
-      <b class="badge-checked hh-badge">{labelChecked} of {products.length} cans label-checked in hand</b>
+      <a class="badge-checked hh-badge" href="/about#how-i-check-labels">{labelChecked} of {products.length} cans label-checked in hand</a>
       <p class="hh-meta">{brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--link);font-weight:600">new →</a></p>
       <h1>Every canned latte, <span class="hl">compared.</span></h1>
       <p class="lede">Real label numbers in one table. Click a column to sort, tap a filter to narrow it down, click a can for the full label and where to buy.</p>
@@ -265,7 +265,7 @@ const jsonLd = {
   ))}
 
   <h2>How we get the numbers</h2>
-  <p class="meta counts-line"><span class="badge-checked">{labelChecked} of {products.length} cans label-checked in hand</span> · <span class="brand-sourced">{brandSourced} cans from brand figures, flagged</span> · {brands} brands</p>
+  <p class="meta counts-line"><a class="badge-checked" href="/about#how-i-check-labels">{labelChecked} of {products.length} cans label-checked in hand</a> · <span class="brand-sourced">{brandSourced} cans from brand figures, flagged</span> · {brands} brands</p>
   <p>Every spec starts from the brand's label, site, or press release and is date-stamped on the product page. Cans marked with an asterisk in the table above haven't been checked against a physical label yet; their product pages carry a <span class="tag warn">specs unverified</span> tag as well. We buy and photograph each one and update the record when we do. Caffeine varies batch to batch, so treat every figure as typical rather than exact.</p>
 </Base>
 
