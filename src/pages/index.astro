@@ -99,6 +99,24 @@ const listTiles = bestPages.map((b) => {
   const crownable = !!leader && (showsCaffeine ? caffeineCrownable(leader.data) : leader.data.verified);
   return { href: `/best/${b.slug}`, short: b.short, count: list.length, leader: crownable ? leader : null, metric };
 });
+// Hero photos: our own shots of cans in hand, never brand renders. Each caption is
+// the can's name from its record, and links to its page; check-claims.mjs holds
+// the caption and link to the same record. Every source is ~3:4, so Astro writes
+// width/height from the file and the grid never jumps while they load.
+const HERO_SHOTS = [
+  { id: 'la-colombe-smores-draft-latte', file: 'la-colombe-smores-draft-latte-tasting.jpg',
+    alt: "A hand holding a can of La Colombe S'mores Draft Latte beside a glass mug of it poured over ice, on a porch railing" },
+  { id: 'la-colombe-pumpkin-spice-draft-latte', file: 'la-colombe-pumpkin-spice-draft-latte-tasting.jpg',
+    alt: 'A hand holding a can of La Colombe Pumpkin Spice Draft Latte in front of pink chrysanthemums' },
+  { id: 'slate-mocha-latte', file: 'slate-mocha-latte.jpg',
+    alt: 'Front and back of a Slate Mocha Latte can, the back showing its Nutrition Facts panel' },
+];
+const heroShots = HERO_SHOTS.map((s) => {
+  const product = products.find((p) => p.id === s.id);
+  const src = productImages[`../assets/products/${s.file}`]?.default;
+  if (!product || !src) throw new Error(`hero photo ${s.file} for ${s.id}: record or file missing`);
+  return { ...s, src, name: fullName(product.data) };
+});
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -108,14 +126,33 @@ const jsonLd = {
 };
 ---
 <Base title="Canned Latte" description="Every canned latte compared: caffeine, sugar, protein, milk and price per can. La Colombe, Starbucks, illy, Slate, Death Wish and more." jsonLd={jsonLd}>
-  <div class="center">
-    <span class="status"><span class="dot"></span><b class="badge-checked">{labelChecked} of {products.length} cans label-checked in hand</b> · {brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--link);font-weight:600">new →</a></span>
-    <h1>Every canned latte, <span class="hl">compared.</span></h1>
-    <p class="lede">Real label numbers in one table. Click a column to sort, tap a filter to narrow it down, click a can for the full label and where to buy.</p>
+  <div class="hh">
+    <div class="hh-text">
+      {/* Badge on its own line, the rest under it: in a half-width column the old
+          single pill wrapped and opened its second line with a stray "·". */}
+      <b class="badge-checked hh-badge">{labelChecked} of {products.length} cans label-checked in hand</b>
+      <p class="hh-meta">{brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--link);font-weight:600">new →</a></p>
+      <h1>Every canned latte, <span class="hl">compared.</span></h1>
+      <p class="lede">Real label numbers in one table. Click a column to sort, tap a filter to narrow it down, click a can for the full label and where to buy.</p>
+      <div class="hh-cta">
+        {picks.length > 0 && <a class="btn" href="#top-picks">See the top picks</a>}
+        <a class="hh-all" href="#all-cans">Compare all {products.length} cans →</a>
+      </div>
+    </div>
+    <div class="hh-photos">
+      {heroShots.map((s, i) => (
+        <figure class:list={['hh-shot', i === 0 && 'big']} data-hero={s.id}>
+          <Image src={s.src} alt={s.alt} widths={i === 0 ? [300, 600] : [150, 300]}
+            sizes={i === 0 ? '(max-width: 760px) 62vw, 290px' : '(max-width: 760px) 31vw, 140px'}
+            format="webp" quality={72} loading="eager" fetchpriority={i === 0 ? 'high' : 'auto'} />
+          <figcaption><a href={`/latte/${s.id}`}>{s.name}</a></figcaption>
+        </figure>
+      ))}
+    </div>
   </div>
 
   {picks.length > 0 && (
-    <section class="picks">
+    <section class="picks" id="top-picks">
       <h2 class="picks-h">Top picks from {lattes.length} lattes</h2>
       {/* A card is an <article> rather than one big link, because it holds two
           destinations: the can's page and a shop. data-pick names the can the
@@ -144,7 +181,7 @@ const jsonLd = {
     </section>
   )}
 
-  <label class="search" for="q">
+  <label class="search" for="q" id="all-cans">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search a brand or can" autocomplete="off" />
   </label>
@@ -251,6 +288,24 @@ const jsonLd = {
 </script>
 
 <style>
+  /* Hero: text left, three photos right; stacked, text first, on phones. */
+  .hh { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: center; margin: 8px 0 28px; }
+  .hh-badge { font-size: 13.5px; padding: 4px 12px; }
+  .hh-meta { font-size: 13.5px; color: var(--muted-foreground); margin: 8px 0 16px; }
+  .hh-text .lede { margin: 0 0 20px; max-width: 46ch; }
+  .hh-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .hh-all { font-weight: 700; font-size: 15px; color: var(--link); }
+  .hh-photos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+  .hh-shot { margin: 0; min-width: 0; }
+  .hh-shot.big { grid-row: span 2; }
+  .hh-shot img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; background: var(--muted); }
+  .hh-shot figcaption { font-size: 12px; line-height: 1.35; margin-top: 5px; }
+  .hh-shot figcaption a { color: var(--muted-foreground); text-decoration: none; }
+  .hh-shot figcaption a:hover { color: var(--link); text-decoration: underline; }
+  #top-picks, #all-cans { scroll-margin-top: 16px; }
+  @media (max-width: 760px) {
+    .hh { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  }
   .picks { margin: 0 0 18px; }
   .picks-h {
     font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .02em;

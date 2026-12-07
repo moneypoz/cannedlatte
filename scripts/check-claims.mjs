@@ -719,6 +719,34 @@ if (existsSync('dist/index.html')) {
       failures.push(`index.html: "${s[0]}", but ${records.length - checked} records are unverified`);
     }
   }
+  // The hero's link to the table names the table's size: "Compare all 102 cans".
+  // Same denominator as the badge, recomputed the same way.
+  const compareAll = [...body.matchAll(/Compare all (\d+) cans/g)];
+  for (const c of compareAll) {
+    homeCounts++;
+    if (+c[1] !== records.length) failures.push(`index.html: "${c[0]}", but the table holds ${records.length} records`);
+  }
+  if (compareAll.length !== 1) failures.push(`index.html: found ${compareAll.length} "Compare all N cans" links — expected 1; the hero's wording changed under the check`);
+  // Hero photos: each caption names a real can by its record name, links only to
+  // that can's page, and carries real alt text. A caption naming one can over
+  // another's photo is the failure this exists for.
+  let heroShots = 0;
+  for (const m of h.matchAll(/<figure class="[^"]*hh-shot[^"]*" data-hero="([^"]+)"[^>]*>([\s\S]*?)<\/figure>/g)) {
+    heroShots++;
+    const [, id, inner] = m;
+    const d = PRODUCTS[id];
+    if (!d) { failures.push(`index.html: hero photo names ${id}, which is no record`); continue; }
+    const alt = (inner.match(/<img[^>]*\balt="([^"]*)"/) || [])[1] ?? '';
+    if (alt.trim().length < 20) failures.push(`index.html: hero photo for ${id} has alt "${alt}" — describe the photo`);
+    if (!/<img[^>]*\bwidth="\d+"[^>]*\bheight="\d+"|<img[^>]*\bheight="\d+"[^>]*\bwidth="\d+"/.test(inner)) failures.push(`index.html: hero photo for ${id} has no fixed width and height, so the page jumps as it loads`);
+    const cap = (inner.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/) || [])[1] ?? '';
+    const want = `${d.brand} ${d.name}`.replace(/\b(\w+)(\s+\1\b)+/gi, '$1'); // fullName, src/lib/names.ts
+    if (text(cap) !== text(want)) failures.push(`index.html: hero photo for ${id} is captioned "${text(cap)}", but its record is "${want}"`);
+    for (const href of [...cap.matchAll(/href="([^"]+)"/g)].map((x) => x[1])) {
+      if (href !== `/latte/${id}`) failures.push(`index.html: hero caption for ${id} links to ${href}, not its own page`);
+    }
+  }
+  if (heroShots < 3) failures.push(`index.html: parsed ${heroShots} hero photos, under the floor of 3 — the figure.hh-shot[data-hero] selector no longer matches`);
   if (badges.length < 2 || sourced.length < 1) {
     failures.push(`index.html: found ${badges.length} "N of M cans label-checked in hand" and ${sourced.length} "N cans from brand figures, flagged" — expected 2 and 1; the wording changed under the check`);
   }
