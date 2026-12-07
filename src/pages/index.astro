@@ -99,6 +99,27 @@ const listTiles = bestPages.map((b) => {
   const crownable = !!leader && (showsCaffeine ? caffeineCrownable(leader.data) : leader.data.verified);
   return { href: `/best/${b.slug}`, short: b.short, count: list.length, leader: crownable ? leader : null, metric };
 });
+// Hero photos: our own shots of cans in hand, never brand renders. Each caption is
+// the can's name from its record, and links to its page; check-claims.mjs holds
+// the caption and link to the same record. A small tile may carry a shorter
+// caption, which has to be the start of that record's name and name no other can.
+// `tint` sets a photo shot on a light ground into a tinted tile like the others.
+// The large photo is a fixed 3:4 box and the small tiles split its height, so the
+// grid is sized before any image arrives and never jumps while they load.
+const HERO_SHOTS: { id: string; file: string; alt: string; caption?: string; tint?: boolean }[] = [
+  { id: 'la-colombe-smores-draft-latte', file: 'la-colombe-smores-draft-latte-tasting.jpg',
+    alt: "A hand holding a can of La Colombe S'mores Draft Latte beside a glass mug of it poured over ice, on a porch railing" },
+  { id: 'la-colombe-pumpkin-spice-draft-latte', file: 'la-colombe-pumpkin-spice-draft-latte-tasting.jpg', caption: 'La Colombe Pumpkin Spice',
+    alt: 'A hand holding a can of La Colombe Pumpkin Spice Draft Latte in front of pink chrysanthemums' },
+  { id: 'slate-mocha-latte', file: 'slate-mocha-latte.jpg', caption: 'Slate Mocha', tint: true,
+    alt: 'Front and back of a Slate Mocha Latte can, the back showing its Nutrition Facts panel' },
+];
+const heroShots = HERO_SHOTS.map((s) => {
+  const product = products.find((p) => p.id === s.id);
+  const src = productImages[`../assets/products/${s.file}`]?.default;
+  if (!product || !src) throw new Error(`hero photo ${s.file} for ${s.id}: record or file missing`);
+  return { ...s, src, name: s.caption ?? fullName(product.data) };
+});
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -108,14 +129,35 @@ const jsonLd = {
 };
 ---
 <Base title="Canned Latte" description="Every canned latte compared: caffeine, sugar, protein, milk and price per can. La Colombe, Starbucks, illy, Slate, Death Wish and more." jsonLd={jsonLd}>
-  <div class="center">
-    <span class="status"><span class="dot"></span><b class="badge-checked">{labelChecked} of {products.length} cans label-checked in hand</b> · {brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--link);font-weight:600">new →</a></span>
-    <h1>Every canned latte, <span class="hl">compared.</span></h1>
-    <p class="lede">Real label numbers in one table. Click a column to sort, tap a filter to narrow it down, click a can for the full label and where to buy.</p>
+  <div class="hh">
+    <div class="hh-text">
+      {/* Badge on its own line, the rest under it: in a half-width column the old
+          single pill wrapped and opened its second line with a stray "·". */}
+      <b class="badge-checked hh-badge">{labelChecked} of {products.length} cans label-checked in hand</b>
+      <p class="hh-meta">{brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--link);font-weight:600">new →</a></p>
+      <h1>Every canned latte, <span class="hl">compared.</span></h1>
+      <p class="lede">Real label numbers in one table. Click a column to sort, tap a filter to narrow it down, click a can for the full label and where to buy.</p>
+      <div class="hh-cta">
+        {picks.length > 0 && <a class="btn" href="#top-picks">See the top picks</a>}
+        <a class="hh-all" href="#all-cans">Compare all {products.length} cans →</a>
+      </div>
+    </div>
+    <div class="hh-photos">
+      {heroShots.map((s, i) => (
+        <figure class:list={['hh-shot', i === 0 && 'big', s.tint && 'tint']} data-hero={s.id}>
+          <span class="hh-frame">
+          <Image src={s.src} alt={s.alt} widths={i === 0 ? [300, 600] : [150, 300]}
+            sizes={i === 0 ? '(max-width: 760px) 58vw, 250px' : '(max-width: 760px) 40vw, 165px'}
+            format="webp" quality={72} loading="eager" fetchpriority={i === 0 ? 'high' : 'auto'} />
+          </span>
+          <figcaption><a href={`/latte/${s.id}`}>{s.name}</a></figcaption>
+        </figure>
+      ))}
+    </div>
   </div>
 
   {picks.length > 0 && (
-    <section class="picks">
+    <section class="picks" id="top-picks">
       <h2 class="picks-h">Top picks from {lattes.length} lattes</h2>
       {/* A card is an <article> rather than one big link, because it holds two
           destinations: the can's page and a shop. data-pick names the can the
@@ -144,7 +186,7 @@ const jsonLd = {
     </section>
   )}
 
-  <label class="search" for="q">
+  <label class="search" for="q" id="all-cans">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search a brand or can" autocomplete="off" />
   </label>
@@ -251,6 +293,40 @@ const jsonLd = {
 </script>
 
 <style>
+  /* Hero: text left, three photos right; stacked, text first, on phones. */
+  .hh { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: center; margin: 8px 0 28px; }
+  .hh-badge { font-size: 13.5px; padding: 4px 12px; }
+  .hh-meta { font-size: 13.5px; color: var(--muted-foreground); margin: 8px 0 16px; }
+  .hh-text .lede { margin: 0 0 20px; max-width: 46ch; }
+  .hh-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .hh-all { font-weight: 700; font-size: 15px; color: var(--link); }
+  /* The large photo sets the block's height (3:4); the two small tiles split it
+     in equal rows, and each small image takes what its caption leaves, so the
+     block ends on one line however the captions wrap. */
+  /* 1.5fr : 1fr gives the small column ~161px at full width, room for "La Colombe
+     Pumpkin Spice" (156px) on one line. */
+  .hh-photos { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 10px; }
+  .hh-shot { margin: 0; min-width: 0; display: flex; flex-direction: column; }
+  .hh-shot.big { grid-row: span 2; }
+  .hh-frame { display: block; border-radius: 14px; overflow: hidden; background: var(--muted); }
+  .hh-shot.big .hh-frame { aspect-ratio: 3 / 4; }
+  .hh-shot:not(.big) .hh-frame { flex: 1 1 0; min-height: 0; }
+  .hh-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* Multiply drops the photo's own near-white ground into the tile's tint. */
+  .hh-shot.tint img { object-fit: contain; padding: 6px; box-sizing: border-box; mix-blend-mode: multiply; }
+  .hh-shot figcaption { font-size: 12px; line-height: 1.35; margin-top: 5px; }
+  .hh-shot figcaption a { color: var(--muted-foreground); text-decoration: none; }
+  .hh-shot figcaption a:hover { color: var(--link); text-decoration: underline; }
+  #top-picks, #all-cans { scroll-margin-top: 16px; }
+  /* Below full width the small column is too narrow for "La Colombe Pumpkin Spice"
+     on one line: both small captions keep two lines' room, so the two small tiles
+     stay the same size. */
+  @media (max-width: 999px) {
+    .hh-shot:not(.big) figcaption { min-height: calc(2 * 1.35em); }
+  }
+  @media (max-width: 760px) {
+    .hh { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  }
   .picks { margin: 0 0 18px; }
   .picks-h {
     font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .02em;
