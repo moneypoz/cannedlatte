@@ -2,7 +2,7 @@
 import type { Product } from '../lib/products';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { fmt, fullName, milkLabel, typeLabel, caffeineFlag } from '../lib/products';
+import { fmt, fullName, milkLabel, typeLabel, caffeineFlag, brandInitials } from '../lib/products';
 import Caffeine from './Caffeine.astro';
 import UnverifiedNote from './UnverifiedNote.astro';
 interface Props { products: Product[]; sortable?: boolean; showType?: boolean; }
@@ -17,6 +17,13 @@ const thumbFor = (image?: string) =>
 // A row is marked once, on the name, when the whole record is brand-sourced; a
 // label-verified record with a brand-published caffeine figure is marked on that
 // one cell. Either way the footnote explains the mark.
+// The * rides on the name's last word: the word and the mark sit in one span that
+// never breaks, so a name that wraps carries its * at the end of its last line.
+// As a sibling of the link it was its own flex item, and floated between the
+// lines of a two-line name.
+const nameLead = (p: Product['data']) => { const n = fullName(p); const i = n.lastIndexOf(' '); return i < 0 ? '' : n.slice(0, i + 1); };
+const nameLast = (p: Product['data']) => { const n = fullName(p); return n.slice(n.lastIndexOf(' ') + 1); };
+
 const anyMarked = products.some((p) => !p.data.verified || caffeineFlag(p.data) === 'field');
 ---
 <div class="tablewrap">
@@ -41,15 +48,9 @@ const anyMarked = products.some((p) => !p.data.verified || caffeineFlag(p.data) 
             <a class="prodlink" href={`/latte/${id}`}>
               {thumbFor(p.image)
                 ? <Image class="thumb" src={thumbFor(p.image)!} alt="" width={44} height={44} densities={[1, 2]} format="webp" loading="lazy" />
-                : <span class="thumb thumb-ph" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="7" y="3" width="10" height="18" rx="2.5" />
-                      <path d="M7 7.5h10" />
-                    </svg>
-                  </span>}
-              <span class="pname">{fullName(p)}</span>
+                : <span class="thumb thumb-ph" aria-hidden="true" data-tip="No photo yet. We haven't had this can in hand.">{brandInitials(p.brand)}</span>}
+              <span class="pname">{nameLead(p)}<span class="last">{nameLast(p)}{!p.verified && <sup class="unv" title="Specs not yet checked against a label">*</sup>}</span></span>
             </a>
-            {!p.verified && <sup class="unv" title="Specs not yet checked against a label">*</sup>}
           </div>
         </td>
         {showType && <td><span class="tag">{typeLabel[p.type]}</span></td>}
@@ -73,16 +74,30 @@ const anyMarked = products.some((p) => !p.data.verified || caffeineFlag(p.data) 
   .prodlink { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; min-width: 0; }
   .prodlink:hover .pname { text-decoration: underline; }
   .pname { min-width: 0; }
+  .pname .last { white-space: nowrap; }
   .thumb {
     flex: 0 0 auto; width: 44px; height: 44px; border-radius: 8px;
     background: var(--muted); object-fit: contain; display: block;
   }
-  /* Placeholder keeps the exact same box, so nothing shifts. */
+  /* A can we have no photo of: the brand's initials on the photo's own box, so
+     nothing shifts. One neutral tint for every brand. aria-hidden, so a screen
+     reader skips it and reads the name beside it; the note shows on hover, and on
+     keyboard focus of the row's link. It opens beside the tile, over the name,
+     not below it: the table scrolls inside .tablewrap, which would clip it on the
+     last row. */
   .thumb-ph {
-    display: grid; place-items: center;
-    color: var(--muted-foreground); opacity: .55;
+    position: relative; display: grid; place-items: center;
+    color: var(--muted-foreground); font-weight: 700; font-size: 15px; letter-spacing: .03em; line-height: 1;
   }
-  .unv { color: var(--muted-foreground); font-size: 11px; cursor: help; line-height: 1; }
+  .thumb-ph::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); z-index: 5;
+    width: max-content; max-width: 220px; padding: 6px 9px; border-radius: 8px;
+    background: var(--foreground); color: var(--background);
+    font-size: 12.5px; font-weight: 500; letter-spacing: 0; line-height: 1.35; white-space: normal;
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s;
+  }
+  .thumb-ph:hover::after, .prodlink:focus-visible .thumb-ph::after { opacity: 1; visibility: visible; }
+  .unv { color: var(--muted-foreground); font-size: 11px; cursor: help; line-height: 1; margin-left: 1px; }
 </style>
 
 <script>

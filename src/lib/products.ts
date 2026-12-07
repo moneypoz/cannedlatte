@@ -2,7 +2,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { caffeineFigure } from './titles';
 
 // Re-exported so pages keep importing every helper from one place.
-export { fullName, shortName, dedupeWords, fitName, clipName } from './names';
+export { fullName, shortName, dedupeWords, fitName, clipName, brandInitials } from './names';
 export {
   TITLE_BUDGET, productTitle,
   brandTitle, compareTitle, tableTitle, bestHeadline, rangeOf,
@@ -18,7 +18,16 @@ export async function allProducts(): Promise<Product[]> {
   return items.sort((a, b) => a.data.brand.localeCompare(b.data.brand) || a.data.name.localeCompare(b.data.name));
 }
 
-export const lattesOnly = (items: Product[]) => items.filter((p) => p.data.type === 'latte');
+/** The full table's default order: label-checked cans first, then the rest, each
+ *  group keeping allProducts' brand-then-name order (Array.sort is stable). A
+ *  default order and not a ranking: it sorts on whether we have read the label,
+ *  never on a figure or a rating, and the pages using it say so above the table.
+ *  Returns a copy, so allProducts' alphabetical order is untouched for the
+ *  homepage picks' tie-break. */
+export const labelCheckedFirst = (items: Product[]) =>
+  [...items].sort((a, b) => Number(b.data.verified) - Number(a.data.verified));
+
+export const lattesOnly =(items: Product[]) => items.filter((p) => p.data.type === 'latte');
 
 /* ---- buy links ----------------------------------------------------------
  * `buyLinks` in a record is every place we can send a reader, in the order the

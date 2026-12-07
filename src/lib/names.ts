@@ -48,6 +48,20 @@ export const coreBrand = (brand: string) => {
   return (first + (' ' + rest.join(' ')).replace(GENERIC_BRAND_WORDS, '')).trim();
 };
 
+/** One or two letters for a brand tile, the stand-in for a can we have no photo
+ *  of. Read from coreBrand(), so the generic words go first ("RISE Brewing Co."
+ *  -> "RISE" -> "R"), and from words only: a connector such as "&" or "and" is
+ *  not a word of the name ("Pop & Bottle" -> "PB"). Two or more words give the
+ *  first letters of the first two; one word gives its first letter. Brands may
+ *  share initials (RISE, Raposa and Rarebird are all "R"): the tile always sits
+ *  beside the can's full name, so it never has to identify the brand alone, and
+ *  invented letter pairs would read as abbreviations the brands don't use. */
+export const brandInitials = (brand: string) => {
+  const words = coreBrand(brand).split(/\s+/).filter((w) => /[a-z0-9]/i.test(w) && !/^(?:and|the|of)$/i.test(w));
+  const letters = words.length >= 2 ? words[0][0] + words[1][0] : (words[0] ?? brand)[0];
+  return letters.toUpperCase();
+};
+
 /** The longest form of a name that fits `max`: the full name, else the compact one
  *  the charts use, else that with the brand cut to its core, else that clipped.
  *  Titles have a character budget, and the name is what gives way inside it — the
