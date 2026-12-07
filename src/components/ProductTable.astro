@@ -17,6 +17,13 @@ const thumbFor = (image?: string) =>
 // A row is marked once, on the name, when the whole record is brand-sourced; a
 // label-verified record with a brand-published caffeine figure is marked on that
 // one cell. Either way the footnote explains the mark.
+// The * rides on the name's last word: the word and the mark sit in one span that
+// never breaks, so a name that wraps carries its * at the end of its last line.
+// As a sibling of the link it was its own flex item, and floated between the
+// lines of a two-line name.
+const nameLead = (p: Product['data']) => { const n = fullName(p); const i = n.lastIndexOf(' '); return i < 0 ? '' : n.slice(0, i + 1); };
+const nameLast = (p: Product['data']) => { const n = fullName(p); return n.slice(n.lastIndexOf(' ') + 1); };
+
 const anyMarked = products.some((p) => !p.data.verified || caffeineFlag(p.data) === 'field');
 ---
 <div class="tablewrap">
@@ -42,9 +49,8 @@ const anyMarked = products.some((p) => !p.data.verified || caffeineFlag(p.data) 
               {thumbFor(p.image)
                 ? <Image class="thumb" src={thumbFor(p.image)!} alt="" width={44} height={44} densities={[1, 2]} format="webp" loading="lazy" />
                 : <span class="thumb thumb-ph" aria-hidden="true" data-tip="No photo yet. We haven't had this can in hand.">{brandInitials(p.brand)}</span>}
-              <span class="pname">{fullName(p)}</span>
+              <span class="pname">{nameLead(p)}<span class="last">{nameLast(p)}{!p.verified && <sup class="unv" title="Specs not yet checked against a label">*</sup>}</span></span>
             </a>
-            {!p.verified && <sup class="unv" title="Specs not yet checked against a label">*</sup>}
           </div>
         </td>
         {showType && <td><span class="tag">{typeLabel[p.type]}</span></td>}
@@ -68,6 +74,7 @@ const anyMarked = products.some((p) => !p.data.verified || caffeineFlag(p.data) 
   .prodlink { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; min-width: 0; }
   .prodlink:hover .pname { text-decoration: underline; }
   .pname { min-width: 0; }
+  .pname .last { white-space: nowrap; }
   .thumb {
     flex: 0 0 auto; width: 44px; height: 44px; border-radius: 8px;
     background: var(--muted); object-fit: contain; display: block;
@@ -90,7 +97,7 @@ const anyMarked = products.some((p) => !p.data.verified || caffeineFlag(p.data) 
     opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s;
   }
   .thumb-ph:hover::after, .prodlink:focus-visible .thumb-ph::after { opacity: 1; visibility: visible; }
-  .unv { color: var(--muted-foreground); font-size: 11px; cursor: help; line-height: 1; }
+  .unv { color: var(--muted-foreground); font-size: 11px; cursor: help; line-height: 1; margin-left: 1px; }
 </style>
 
 <script>
