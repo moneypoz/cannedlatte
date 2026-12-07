@@ -224,7 +224,16 @@ for (const [, slug] of guideBlock.matchAll(/slug:\s*'([^']+)'/g)) {
 // (d) the two image directories must stay in lockstep, over the photos that are
 // laid out. A cited-only label photo has no src/assets/ twin on purpose, so it is
 // subtracted from the public side rather than read as a missing file.
-const citedOnly = publicFiles.filter((f) => cited.has(f) && !referenced.has(f));
+// A label photo the homepage hero lays out does have a twin, because the hero
+// takes it from src/assets/ like any other photo. Named here, never a pattern.
+const HERO_LABEL_IMAGES = new Map([
+  ['jolene-white-oat-milk-latte-label.jpg', 'Third homepage hero tile (HERO_SHOTS in src/pages/index.astro).'],
+]);
+for (const f of HERO_LABEL_IMAGES.keys()) {
+  if (!assetFiles.includes(f)) failures.push(`missing image: ${ASSET_IMG}/${f} — laid out by the homepage hero`);
+  if (!cited.has(f)) failures.push(`hero label photo ${f} is cited by no record's sources — it is no longer the evidence it was kept as`);
+}
+const citedOnly = publicFiles.filter((f) => cited.has(f) && !referenced.has(f) && !HERO_LABEL_IMAGES.has(f));
 const laidOut = publicFiles.length - citedOnly.length;
 if (laidOut !== assetFiles.length) {
   failures.push(
