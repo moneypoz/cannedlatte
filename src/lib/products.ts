@@ -5,7 +5,7 @@ import { caffeineFigure } from './titles';
 export { fullName, shortName, dedupeWords, fitName, clipName, brandInitials } from './names';
 export {
   TITLE_BUDGET, productTitle,
-  brandTitle, compareTitle, tableTitle, bestHeadline, rangeOf,
+  brandTitle, brandGuideTitle, compareTitle, tableTitle, bestHeadline, rangeOf,
   caffeineFigure, caffeineFigureCap, caffeineValue, isQualified, basisOf,
   caffeineFlag, caffeineChecked, caffeineCrownable, UNVERIFIED_MARK_TITLE, UNVERIFIED_NOTE,
 } from './titles';
@@ -27,7 +27,39 @@ export async function allProducts(): Promise<Product[]> {
 export const labelCheckedFirst = (items: Product[]) =>
   [...items].sort((a, b) => Number(b.data.verified) - Number(a.data.verified));
 
-export const lattesOnly =(items: Product[]) => items.filter((p) => p.data.type === 'latte');
+/* ---- brand hubs ---------------------------------------------------------
+ * A brand has a hub at /brands/<brandSlug> once we track two of its cans. A
+ * one-can hub restated its can's own page (same table row, same buy link, the
+ * same caffeine sentence): the templated near-duplicate the September 2026 spam
+ * update punished. Those were folded in December 2026, and each one's URL 301s
+ * to its can in public/_redirects. A one-can brand keeps a hub only when named
+ * here with the reason. When a folded brand gains a second can its hub comes
+ * back on its own, and check-urls.mjs fails until its redirect is removed.
+ * check-urls.mjs reads this map from source: keep it a literal. */
+export const KEEP_ONE_CAN_HUBS = new Map<string, string>([
+  ['starbucks', 'Espresso & Cream and Espresso & Cream Light are being added once photographed (decided 2026-12-07).'],
+]);
+export const HUB_MIN_CANS = 2;
+export const hubBrandSlugs = (items: Product[]) => {
+  const n = new Map<string, number>();
+  for (const p of items) n.set(p.data.brandSlug, (n.get(p.data.brandSlug) ?? 0) + 1);
+  return new Set([...n].filter(([slug, c]) => c >= HUB_MIN_CANS || KEEP_ONE_CAN_HUBS.has(slug)).map(([slug]) => slug));
+};
+
+/* ---- noindex ----------------------------------------------------------
+ * A product page with no caffeine figure and no photo of ours cannot answer the
+ * question it exists for ("how much caffeine is in X") and shows nothing we saw
+ * for ourselves, so it is kept out of Google's index (decided 2026-12-08). It still
+ * builds and stays in every table with its buy links: readers can reach it, and
+ * the robots tag is noindex only, so its links are still followed. A brand hub is
+ * noindexed when every can on it is. Computed, never listed: the day a can gains a
+ * caffeine figure or a photo, its page (and its hub) is indexable again.
+ * check-urls.mjs re-derives this rule from the records, holds every page to it in
+ * both directions and keeps noindexed pages out of the sitemap. */
+export const noindexCan = (p: P) => p.caffeineMg == null && !p.image;
+export const noindexHub = (items: Product[]) => items.length > 0 && items.every((x) => noindexCan(x.data));
+
+export const lattesOnly = (items: Product[]) => items.filter((p) => p.data.type === 'latte');
 
 /* ---- buy links ----------------------------------------------------------
  * `buyLinks` in a record is every place we can send a reader, in the order the
@@ -202,22 +234,25 @@ export const bestPages: BestPage[] = [
 ];
 
 /* ---- brand-level caffeine guides ---------------------------------------
- * A hand-built page at /caffeine/<slug> for a brand whose search demand is
- * brand-level ("la colombe caffeine") rather than flavor-level. The guide owns
- * those queries; each can's own /latte/<product> page answers the flavor query
- * (the per-flavor /caffeine/<product> pages were folded into it and 301'd). So
- * the brand hub and product page point at the guide, and the guide points back
- * down at every can, rather than either side repeating the other's prose.
+ * A full caffeine section on the brand hub, at /brands/<slug>#caffeine, for a
+ * brand whose search demand is brand-level ("la colombe caffeine") rather than
+ * flavor-level; each can's own /latte/<product> page answers the flavor query.
+ * Until December 2026 the guide was its own page at /caffeine/<slug>; Google left
+ * it "Crawled – currently not indexed" beside a hub covering the same ground, so
+ * it was folded into the hub and its URL 301s there (public/_redirects).
  *
- * Keys are brandSlug. Every entry needs a matching src/pages/caffeine/<slug>.astro;
- * check-data.mjs fails the build if one is missing, because an entry without a
- * page puts a dead link on every product page for that brand.
+ * Keys are brandSlug, and every entry must be a brand with a hub (hubBrandSlugs):
+ * check-claims.mjs fails the build when a registered guide does not render on
+ * its hub. The section's FAQs name La Colombe flavors; see src/lib/caffeineGuide.ts
+ * before registering a second brand.
  */
 export const brandCaffeineGuides: Record<string, { slug: string; linkText: string }> = {
   'la-colombe': { slug: 'la-colombe', linkText: 'La Colombe caffeine content: every flavor compared' },
 };
 
 export const caffeineGuideFor = (brandSlug: string) => brandCaffeineGuides[brandSlug] ?? null;
+/** Where a guide lives: a section of its brand's hub. */
+export const caffeineGuideHref = (slug: string) => `/brands/${slug}#caffeine`;
 
 /** Every comparison featuring a given product, with the id of the other can. */
 export const comparisonsFor = (id: string) =>

@@ -250,3 +250,46 @@
 /caffeine/wandering-bear-vanilla-latte  /latte/wandering-bear-vanilla-latte  301
 /caffeine/wandering-bear-vanilla-latte/  /latte/wandering-bear-vanilla-latte  301
 /caffeine/wandering-bear-vanilla-latte.html  /latte/wandering-bear-vanilla-latte  301
+
+# One-can brand hubs, folded into their can's page in December 2026: each restated
+# that page. See hubBrandSlugs and KEEP_ONE_CAN_HUBS in src/lib/products.ts.
+/brands/beforeyouspeak  /latte/beforeyouspeak-protein-coffee-iced-vanilla-latte  301
+/brands/beforeyouspeak/  /latte/beforeyouspeak-protein-coffee-iced-vanilla-latte  301
+/brands/beforeyouspeak.html  /latte/beforeyouspeak-protein-coffee-iced-vanilla-latte  301
+/brands/illy  /latte/illy-cold-brew-latte-macchiato  301
+/brands/illy/  /latte/illy-cold-brew-latte-macchiato  301
+/brands/illy.html  /latte/illy-cold-brew-latte-macchiato  301
+/brands/joe-coffee  /latte/joe-coffee-honey-oat-latte  301
+/brands/joe-coffee/  /latte/joe-coffee-honey-oat-latte  301
+/brands/joe-coffee.html  /latte/joe-coffee-honey-oat-latte  301
+/brands/king-coffee  /latte/king-coffee-vanilla-latte  301
+/brands/king-coffee/  /latte/king-coffee-vanilla-latte  301
+/brands/king-coffee.html  /latte/king-coffee-vanilla-latte  301
+/brands/mr-brown  /latte/mr-brown-blue-mountain-iced-coffee  301
+/brands/mr-brown/  /latte/mr-brown-blue-mountain-iced-coffee  301
+/brands/mr-brown.html  /latte/mr-brown-blue-mountain-iced-coffee  301
+/brands/nobl  /latte/nobl-cold-brew-oat-milk-latte  301
+/brands/nobl/  /latte/nobl-cold-brew-oat-milk-latte  301
+/brands/nobl.html  /latte/nobl-cold-brew-oat-milk-latte  301
+/brands/projo  /latte/projo-power-coffee-vanilla-latte  301
+/brands/projo/  /latte/projo-power-coffee-vanilla-latte  301
+/brands/projo.html  /latte/projo-power-coffee-vanilla-latte  301
+/brands/rarebird  /latte/rarebird-px-oatmilk-latte  301
+/brands/rarebird/  /latte/rarebird-px-oatmilk-latte  301
+/brands/rarebird.html  /latte/rarebird-px-oatmilk-latte  301
+/brands/rip-cold-brew  /latte/rip-cold-brew-latte-lite  301
+/brands/rip-cold-brew/  /latte/rip-cold-brew-latte-lite  301
+/brands/rip-cold-brew.html  /latte/rip-cold-brew-latte-lite  301
+/brands/torke-coffee  /latte/torke-highlander-grogg-oat-milk-latte  301
+/brands/torke-coffee/  /latte/torke-highlander-grogg-oat-milk-latte  301
+/brands/torke-coffee.html  /latte/torke-highlander-grogg-oat-milk-latte  301
+/brands/visvita  /latte/visvita-dubai-style-chocolate-latte  301
+/brands/visvita/  /latte/visvita-dubai-style-chocolate-latte  301
+/brands/visvita.html  /latte/visvita-dubai-style-chocolate-latte  301
+
+# The La Colombe caffeine guide, folded into its brand hub in December 2026: Google
+# left it "Crawled - currently not indexed" from September beside a hub covering the
+# same lineup. Its content is the #caffeine section of the hub now.
+/caffeine/la-colombe  /brands/la-colombe  301
+/caffeine/la-colombe/  /brands/la-colombe  301
+/caffeine/la-colombe.html  /brands/la-colombe  301

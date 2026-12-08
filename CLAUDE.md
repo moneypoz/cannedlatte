@@ -132,7 +132,7 @@ exist any more, and `Product` schema only with a real rating.
 Three checkers run around the build; all three must pass before a deploy.
 
 - `npm run check:data` (prebuild) — images, sources on verified records, and the
-  `brandCaffeineGuides` registry against the pages behind it. A label photo cited
+  `brandCaffeineGuides` registry against the brands behind it. A label photo cited
   in a record's `sources` counts as referenced rather than orphaned, and has to be
   on disk: a citation that 404s backs nothing. Those live in `public/` only, since
   nothing lays them out.
@@ -188,11 +188,23 @@ trusting the pass.
 - `/latte/<id>` — product page, one per JSON file in `src/content/products/`. Owns
   the **flavor** query ("how much caffeine is in X") through its FAQ and its
   computed "Caffeine in context" section.
-- `/brands/<brandSlug>` — brand hub.
-- `/caffeine/<brandSlug>` — brand-level caffeine guide, hand-built per brand and
-  registered in `brandCaffeineGuides` in `src/lib/products.ts`. Owns the **brand**
-  query. Links down to each can's product page rather than duplicating it.
-- There is no `/caffeine/<product-id>` any more. Those 71 one-per-can pages repeated
+- `/brands/<brandSlug>` — brand hub, once we track two of the brand's cans
+  (`hubBrandSlugs`; a one-can brand keeps a hub only when named in
+  `KEEP_ONE_CAN_HUBS` with the reason). A folded one-can hub 301s to its can.
+  Where a brand is registered in `brandCaffeineGuides`, its hub carries the
+  brand-level caffeine guide as its `#caffeine` section (`src/lib/caffeineGuide.ts`)
+  and owns the **brand** query. Its title leads with caffeine and the guide table's
+  span (`brandGuideTitle`), stated only while every can at both ends is label-read
+  and exact. That guide was its own page at
+  `/caffeine/la-colombe` until December 2026; Google left it "Crawled – currently
+  not indexed" beside a hub covering the same lineup, so it was folded in and 301s.
+- **Noindex is a rule, not a list.** A product page with no caffeine figure and no
+  photo of ours is `noindex` (`noindexCan`), and so is a hub whose every can is
+  (`noindexHub`). They still build and stay in every table with their buy links;
+  they are only kept out of the index and the sitemap. The rule lifts itself the
+  day a can gains a caffeine figure or a photo. `check-urls.mjs` holds it both ways.
+- There is nothing under `/caffeine/` any more.
+  The 71 `/caffeine/<product-id>` pages repeated
   the product page's answer, and were folded into it after the September 2026 spam
   update dropped the site's rankings. Their URLs 301 to `/latte/<id>` from a fixed
   list in `public/_redirects`. Don't bring back a page shape that restates another

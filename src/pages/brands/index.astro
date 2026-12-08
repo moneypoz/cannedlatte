@@ -2,9 +2,12 @@
 import Base from '../../layouts/Base.astro';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { allProducts } from '../../lib/products';
+import { allProducts, hubBrandSlugs } from '../../lib/products';
 const products = await allProducts();
 const brands = [...new Map(products.map((p) => [p.data.brandSlug, p.data.brand])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+// A brand without a hub (one can, see hubBrandSlugs) links straight to its can.
+const hubs = hubBrandSlugs(products);
+const hrefFor = (slug: string) => hubs.has(slug) ? `/brands/${slug}` : `/latte/${products.find((p) => p.data.brandSlug === slug)!.id}`;
 
 // Brand marks taken from each brand's own site icon, normalised to 256px squares.
 // Not every brand publishes a reachable one, so cards fall back to a monogram.
@@ -17,7 +20,7 @@ const initials = (name: string) =>
   <h1>Brands</h1>
   <div class="grid">
     {brands.map(([slug, name]) => (
-      <a class="card brandcard" href={`/brands/${slug}`}>
+      <a class="card brandcard" href={hrefFor(slug)}>
         <span class="brandmark">
           {logoFor(slug)
             ? <Image src={logoFor(slug)!} alt="" width={44} height={44} densities={[1, 2]} format="webp" loading="lazy" />
@@ -25,7 +28,7 @@ const initials = (name: string) =>
         </span>
         <span class="brandcard-body">
           <h3>{name}</h3>
-          <p class="meta" style="margin:0">{products.filter((p) => p.data.brandSlug === slug).length} products</p>
+          <p class="meta" style="margin:0">{((n) => `${n} ${n === 1 ? 'product' : 'products'}`)(products.filter((p) => p.data.brandSlug === slug).length)}</p>
         </span>
       </a>
     ))}

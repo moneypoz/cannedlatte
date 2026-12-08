@@ -1,0 +1,79 @@
+---
+// The brand caffeine guide, rendered inside its brand hub at #caffeine. It was the
+// page /caffeine/<brandSlug> until December 2026; see src/lib/caffeineGuide.ts.
+// Its FAQs are rendered by the hub, under the hub's own "Questions", so the page has
+// one FAQ section; check-claims.mjs finds them by data-guide-faq.
+import { fmt } from '../lib/products';
+import type { CaffeineGuide } from '../lib/caffeineGuide';
+interface Props { g: CaffeineGuide; slug: string }
+const { g, slug } = Astro.props;
+const { brand, ranked, unknown, strongest, weakest, maxMg, minMg, checked, mgOf, ozOf, ozText, tea, coffeeWeakest, prose } = g;
+---
+<section id="caffeine" data-guide={slug}>
+  <h2>{brand} caffeine content, every flavor</h2>
+  <p class="guide-answer">
+    <strong>{brand}'s canned lattes range from {minMg} mg ({weakest.data.name}) to {maxMg} mg ({strongest.data.name}), with exact figures per flavor below.</strong>
+    {g.teaNote && <> {g.teaNote}</>}
+  </p>
+
+  <div class="stats">
+    {g.crownStrongest && <div class="stat-card"><div class="n">{maxMg} mg</div><div class="l">strongest — {strongest.data.name}</div></div>}
+    {g.crownWeakest && <div class="stat-card"><div class="n">{minMg} mg</div><div class="l">mildest — {weakest.data.name}{tea.includes(weakest) && ' (tea, not coffee)'}</div></div>}
+    {g.ozLeader && ozOf(g.ozLeader) != null && g.crownOzLeader && (
+      <div class="stat-card"><div class="n">{ozOf(g.ozLeader)}</div><div class="l">mg per oz, {g.ozLeader.data.name}</div></div>
+    )}
+    <div class="stat-card"><div class="n">{ranked.length}</div><div class="l">flavors with a published figure</div></div>
+  </div>
+
+  <div class="tablewrap">
+    <table id="caffeine-by-flavor" data-claims="brand-caffeine">
+      <thead>
+        <tr><th>Flavor</th><th>Caffeine</th><th>Can size</th><th>Per oz (mg)</th></tr>
+      </thead>
+      <tbody>
+        {ranked.map((p) => (
+          <tr>
+            <th><a href={`/latte/${p.id}`}>{p.data.name}</a>{!checked(p) && <> <span class="tag warn">unverified</span></>}</th>
+            <td class="num">{mgOf(p)} mg</td>
+            <td class="num">{fmt.oz(p.data.sizeOz)}</td>
+            <td class="num">{ozText(p)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  {g.sizeNote && <p>{g.sizeNote}</p>}
+
+  {tea.length > 0 && (
+    <p>
+      {prose(tea.map((p) => p.data.name))} {tea.length === 1 ? 'is' : 'are'} in this table because {brand} sells {tea.length === 1 ? 'it' : 'them'} as a
+      canned latte, but the caffeine comes from tea rather than espresso.
+      {coffeeWeakest && <> Counting coffee alone, the line runs from {mgOf(coffeeWeakest)} mg ({coffeeWeakest.data.name}) to {maxMg} mg ({strongest.data.name}).</>}
+    </p>
+  )}
+
+  {g.unverified.length > 0 && (
+    <p class="meta">
+      {prose(g.unverified.map((p) => p.data.name))} {g.unverified.length === 1 ? 'is' : 'are'} marked unverified: the figure is {brand}'s
+      own published number and we have not yet read it off a can. Every other row here comes from the label.
+    </p>
+  )}
+
+  {unknown.length > 0 && (
+    <p class="meta">Not listed: {prose(unknown.map((p) => p.data.name))} — no caffeine figure is published, and we would rather show nothing than an estimate.</p>
+  )}
+
+  {g.ozLeader && g.ozTrailer && ozOf(g.ozLeader) != null && ozOf(g.ozTrailer) != null && (
+    <p>
+      Because the line mixes can sizes, the per-ounce order is not the per-can order.
+      {g.crownOzLeader && g.crownOzTrailer && <> {g.ozLeader.data.name} is the most
+      concentrated at {ozOf(g.ozLeader)} mg/oz and {g.ozTrailer.data.name} the least at {ozOf(g.ozTrailer)} mg/oz.</>}
+      {g.moved && ` ${g.moved.p.data.name} moves furthest between the two: #${g.moved.from} of ${ranked.length} by the can, #${g.moved.to} by the ounce.`}
+    </p>
+  )}
+  <p>
+    For context, a 12 oz drip coffee is usually 140–200 mg and an espresso shot is 65–75 mg. To see where these cans sit
+    against every other brand, check the <a href="/best/most-caffeine">canned lattes with the most caffeine</a>.
+  </p>
+</section>

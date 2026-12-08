@@ -4,7 +4,7 @@ import ProductTable from '../components/ProductTable.astro';
 import Disclosure from '../components/Disclosure.astro';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { allProducts, labelCheckedFirst, bestPages, brandCaffeineGuides, comparePairs, fullName, lattesOnly, shortName, fmt, caffeineFigure, caffeineCrownable } from '../lib/products';
+import { allProducts, labelCheckedFirst, bestPages, brandCaffeineGuides, caffeineGuideHref, comparePairs, fullName, lattesOnly, shortName, fmt, caffeineFigure, caffeineCrownable } from '../lib/products';
 import Caffeine from '../components/Caffeine.astro';
 import CheckPrice from '../components/CheckPrice.astro';
 
@@ -134,7 +134,7 @@ const jsonLd = {
     <div class="hh-text">
       {/* Badge on its own line, the rest under it: in a half-width column the old
           single pill wrapped and opened its second line with a stray "·". */}
-      <b class="badge-checked hh-badge">{labelChecked} of {products.length} cans label-checked in hand</b>
+      <a class="badge-checked hh-badge" href="/about#how-i-check-labels">{labelChecked} of {products.length} cans label-checked in hand</a>
       <p class="hh-meta">{brands} brands · updated {fmt.mdy(updated)} · <a href="/new" style="color:var(--link);font-weight:600">new →</a></p>
       <h1>Every canned latte, <span class="hl">compared.</span></h1>
       <p class="lede">Real label numbers in one table. Click a column to sort, tap a filter to narrow it down, click a can for the full label and where to buy.</p>
@@ -257,15 +257,15 @@ const jsonLd = {
     </a>
   </div>
   <p class="meta"><a href="/compare">Head to head →</a> two cans side by side, {comparePairs.length} matchups.</p>
-  {/* The brand caffeine guides are hand-built pages that otherwise draw links only
-      from their own brand's hub and cans. Read from the registry so a new guide
+  {/* The brand caffeine guides (a section of their brand's hub) otherwise draw
+      links only from their own brand's cans. Read from the registry so a new guide
       shows up here without a second edit. */}
   {Object.values(brandCaffeineGuides).map((g) => (
-    <p class="meta"><a href={`/caffeine/${g.slug}`}>{g.linkText} →</a> one table, by milligrams per can and per ounce. Across every brand, see <a href="/best/most-caffeine">canned lattes ranked by caffeine</a>.</p>
+    <p class="meta"><a href={caffeineGuideHref(g.slug)}>{g.linkText} →</a> one table, by milligrams per can and per ounce. Across every brand, see <a href="/best/most-caffeine">canned lattes ranked by caffeine</a>.</p>
   ))}
 
   <h2>How we get the numbers</h2>
-  <p class="meta counts-line"><span class="badge-checked">{labelChecked} of {products.length} cans label-checked in hand</span> · <span class="brand-sourced">{brandSourced} cans from brand figures, flagged</span> · {brands} brands</p>
+  <p class="meta counts-line"><a class="badge-checked" href="/about#how-i-check-labels">{labelChecked} of {products.length} cans label-checked in hand</a> · <span class="brand-sourced">{brandSourced} cans from brand figures, flagged</span> · {brands} brands</p>
   <p>Every spec starts from the brand's label, site, or press release and is date-stamped on the product page. Cans marked with an asterisk in the table above haven't been checked against a physical label yet; their product pages carry a <span class="tag warn">specs unverified</span> tag as well. We buy and photograph each one and update the record when we do. Caffeine varies batch to batch, so treat every figure as typical rather than exact.</p>
 </Base>
 
