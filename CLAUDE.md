@@ -193,7 +193,9 @@ trusting the pass.
   `KEEP_ONE_CAN_HUBS` with the reason). A folded one-can hub 301s to its can.
   Where a brand is registered in `brandCaffeineGuides`, its hub carries the
   brand-level caffeine guide as its `#caffeine` section (`src/lib/caffeineGuide.ts`)
-  and owns the **brand** query. That guide was its own page at
+  and owns the **brand** query. Its title leads with caffeine and the guide table's
+  span (`brandGuideTitle`), stated only while every can at both ends is label-read
+  and exact. That guide was its own page at
   `/caffeine/la-colombe` until December 2026; Google left it "Crawled – currently
   not indexed" beside a hub covering the same lineup, so it was folded in and 301s.
 - **Noindex is a rule, not a list.** A product page with no caffeine figure and no

@@ -544,6 +544,39 @@ for (const f of existsSync('dist/brands') ? readdirSync('dist/brands') : []) {
   titlePages.brands++;
   const n = bodyRows(h).length;
   titleClaims++;
+  // A hub carrying a caffeine guide leads with caffeine and, when both ends are
+  // crownable, the guide table's span: "La Colombe Caffeine: All 12 Canned Lattes
+  // (65–230 mg)". Recomputed here from the guide's own rendered table, and held
+  // both ways: a span resting on a brand-published or qualified end fails, and so
+  // does a span dropped while both ends are label-read and exact.
+  const slug = f.replace(/\.html$/, '');
+  const gsec = guideSection(h, slug);
+  const gm = t.match(/ Caffeine: All (\d+) Canned Lattes(?: \((\d+)–(\d+) mg\))?$/);
+  if (gsec != null) {
+    if (!gm) { failures.push(`brands/${f}: carries a caffeine guide but its title "${t}" is not the caffeine form`); continue; }
+    if (parseInt(gm[1], 10) !== n) failures.push(`brands/${f}: title counts ${gm[1]} cans, the table lists ${n}`);
+    const gt = gsec.match(new RegExp(`<table[^>]*${GUIDE_MARK}[^>]*>([\\s\\S]*?)<\\/table>`));
+    const gbody = (gt?.[1].match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/) || [])[1] || '';
+    const grows = [...gbody.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((r) => cells(r[1]))
+      .filter((c) => c.length >= 2)
+      .map(([nm, mg]) => ({ name: nm.replace(/\s*unverified$/, '').replace(/\s*\*$/, '').trim(), mg: num(mg) }))
+      .filter((r) => !Number.isNaN(r.mg));
+    if (!grows.length) { failures.push(`brands/${f}: could not read the guide table to check the title's span`); continue; }
+    const lo = Math.min(...grows.map((r) => r.mg)), hi = Math.max(...grows.map((r) => r.mg));
+    const rec = (nm) => Object.values(PRODUCTS).find((d) => d.brandSlug === slug && d.name === nm) ?? null;
+    const ends = grows.filter((r) => r.mg === lo || r.mg === hi);
+    const badEnds = ends.filter((r) => { const d = rec(r.name); return !d || !caffeineCrownable(d); });
+    const endsOk = badEnds.length === 0;
+    titleClaims++;
+    if (gm[2] != null) {
+      if (+gm[2] !== lo || +gm[3] !== hi) failures.push(`brands/${f}: title spans ${gm[2]}–${gm[3]} mg, the guide table runs ${lo}–${hi} mg`);
+      if (!endsOk) failures.push(`brands/${f}: title states a ${gm[2]}–${gm[3]} mg span, but ${badEnds.map((r) => r.name).join(' and ')} at one end is not label-read and exact — the span is a crown at both ends`);
+    } else if (endsOk) {
+      failures.push(`brands/${f}: title drops the ${lo}–${hi} mg span although both ends are label-read and exact`);
+    }
+    continue;
+  }
+  if (gm) failures.push(`brands/${f}: title is the caffeine-guide form but the page carries no guide`);
   const m = t.match(/Canned Lattes: All (\d+) Compared$/);
   if (m) {
     if (parseInt(m[1], 10) !== n) failures.push(`brands/${f}: title counts ${m[1]} cans, the table lists ${n}`);

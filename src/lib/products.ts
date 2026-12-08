@@ -5,7 +5,7 @@ import { caffeineFigure } from './titles';
 export { fullName, shortName, dedupeWords, fitName, clipName, brandInitials } from './names';
 export {
   TITLE_BUDGET, productTitle,
-  brandTitle, compareTitle, tableTitle, bestHeadline, rangeOf,
+  brandTitle, brandGuideTitle, compareTitle, tableTitle, bestHeadline, rangeOf,
   caffeineFigure, caffeineFigureCap, caffeineValue, isQualified, basisOf,
   caffeineFlag, caffeineChecked, caffeineCrownable, UNVERIFIED_MARK_TITLE, UNVERIFIED_NOTE,
 } from './titles';

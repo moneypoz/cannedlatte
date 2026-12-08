@@ -164,6 +164,20 @@ export const brandTitle = (brand: string, count: number) => {
   return clipName(brand, Math.max(NAME_FLOOR, TITLE_BUDGET - fixed.length)) + fixed;
 };
 
+/** A hub that carries a brand caffeine guide (#caffeine) has to catch the searches
+ *  the old /caffeine/<brand> page caught, so its title leads with caffeine:
+ *  "La Colombe Caffeine: All 12 Canned Lattes (65–230 mg)".
+ *
+ *  The span is the guide table's own lowest and highest figure, which makes its two
+ *  ends a "mildest" and a "strongest" in all but word. So it is held to the crown
+ *  bar: the caller passes a span only when every can at both ends is label-read
+ *  and exact (caffeineCrownable), and passes null otherwise, which drops the span
+ *  and keeps the count. check-claims.mjs holds it both ways. */
+export const brandGuideTitle = (brand: string, count: number, span: { min: number; max: number } | null) => {
+  const fixed = ` Caffeine: All ${count} Canned Lattes` + (span ? ` (${span.min}–${span.max} mg)` : '');
+  return clipName(brand, Math.max(NAME_FLOOR, TITLE_BUDGET - fixed.length)) + fixed;
+};
+
 /* ---- /compare/<a>-vs-<b> ------------------------------------------------- */
 
 /** "Bones Cannoli vs Bones Holy Cannoli: 200 vs 255 mg". Reporting, so an

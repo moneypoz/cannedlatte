@@ -5,7 +5,7 @@ import Disclosure from '../../components/Disclosure.astro';
 import Caffeine from '../../components/Caffeine.astro';
 import BrandCaffeineGuide from '../../components/BrandCaffeineGuide.astro';
 import { caffeineGuide } from '../../lib/caffeineGuide';
-import { allProducts, hubBrandSlugs, noindexHub, caffeineGuideFor, fmt, milkLabel, brandTitle, caffeineFigure, isQualified, caffeineChecked, caffeineCrownable, buyRel } from '../../lib/products';
+import { allProducts, hubBrandSlugs, noindexHub, caffeineGuideFor, fmt, milkLabel, brandTitle, brandGuideTitle, caffeineFigure, isQualified, caffeineChecked, caffeineCrownable, buyRel } from '../../lib/products';
 
 export async function getStaticPaths() {
   const products = await allProducts();
@@ -164,9 +164,18 @@ const jsonLd: Record<string, unknown>[] = [
   },
 ];
 
+// A hub carrying a caffeine guide leads its title with caffeine and the guide
+// table's span. Both ends of the span are crowns in all but word, so it is stated
+// only when every can at each end is label-read and exact; otherwise the title
+// keeps the count and drops the span (brandGuideTitle, src/lib/titles.ts).
+const endsCrownable = (mg: number) => g!.ranked.filter((p) => p.data.caffeineMg === mg).every((p) => caffeineCrownable(p.data));
+const title = g
+  ? brandGuideTitle(name, items.length, endsCrownable(g.minMg) && endsCrownable(g.maxMg) ? { min: g.minMg, max: g.maxMg } : null)
+  : brandTitle(name, items.length);
+
 const desc = `${name} canned lattes compared side by side: caffeine content, sugar, protein, milk and price for all ${items.length} cans we track.`;
 ---
-<Base title={brandTitle(name, items.length)} description={desc} jsonLd={jsonLd} noindex={noindexHub(items)} lastmod={items.map((p) => p.data.updated).sort().at(-1)}>
+<Base title={title} description={desc} jsonLd={jsonLd} noindex={noindexHub(items)} lastmod={items.map((p) => p.data.updated).sort().at(-1)}>
   <p class="eyebrow"><a href="/">Canned Latte</a> · <a href="/brands">Brands</a> · {name}</p>
   <h1>{name} canned lattes</h1>
   <p class="lede">Every {name} {items.some((p) => p.data.base === 'tea') ? 'can' : 'coffee in a can'} we track, side by side.</p>
