@@ -42,5 +42,8 @@ export default defineConfig({
     }),
   ],
   trailingSlash: 'never',
-  build: { format: 'file' },
+  // Inline every stylesheet: the homepage's two CSS files were render-blocking
+  // requests on the critical path to first paint (PageSpeed, Dec 2026). About 17 KB
+  // raw, a few KB compressed, carried in each page instead of fetched after it.
+  build: { format: 'file', inlineStylesheets: 'always' },
 });
