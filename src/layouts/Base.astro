@@ -94,12 +94,49 @@ const fullTitle = title === 'Canned Latte' ? 'Canned Latte: every canned latte, 
   {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   {ga && (
     <>
-      <script async src={`https://www.googletagmanager.com/gtag/js?id=${ga}`}></script>
+      {/* gtag.js (~180 KB) is fetched after the page has loaded, or at the first
+          interaction if that comes sooner, so it no longer competes with first
+          paint. The queue below is set up at once: the pageview and any event
+          pushed before the script arrives are sent when it does.
+          buy_click is sent from our own listener rather than left to GA's
+          outbound-click measurement, which only exists once gtag.js has run.
+          Every buy link opens in a new tab, so this page stays open and the
+          queue still flushes when a buy button is clicked before GA has loaded. */}
       <script is:inline define:vars={{ ga }}>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
         gtag('config', ga);
+        (function () {
+          var done = false;
+          var load = function () {
+            if (done) return;
+            done = true;
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga;
+            document.head.appendChild(s);
+          };
+          ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (e) {
+            addEventListener(e, load, { once: true, passive: true });
+          });
+          var idle = function () {
+            if (window.requestIdleCallback) requestIdleCallback(load, { timeout: 3000 });
+            else setTimeout(load, 1500);
+          };
+          if (document.readyState === 'complete') idle();
+          else addEventListener('load', idle, { once: true });
+          document.addEventListener('click', function (e) {
+            var a = e.target && e.target.closest && e.target.closest('a[rel~="sponsored"]');
+            if (!a) return;
+            gtag('event', 'buy_click', {
+              link_url: a.href,
+              link_domain: a.hostname,
+              link_text: (a.textContent || '').trim().slice(0, 100),
+            });
+            load();
+          }, true);
+        })();
       </script>
     </>
   )}
