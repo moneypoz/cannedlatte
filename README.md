@@ -124,7 +124,7 @@ gets re-litigated by whoever types the next file. This is that place.
 
 - **"Best for" pages** are defined in `src/lib/products.ts` → `bestPages`. Each has a filter, a sort, and the metric column to show. Add an entry and it becomes `/best/<slug>` on the next build.
 - **Head-to-head pages** are pairs of product IDs in `comparePairs`. Add a pair and it becomes `/compare/<a>-vs-<b>`.
-- **Caffeine.** Every product with a `caffeineMg` value gets a computed "Caffeine in context" section on its product page: mg per ounce, its rank, and everyday equivalents. Brand-level guides at `/caffeine/<brandSlug>` are hand-built (see `brandCaffeineGuides`). The old per-product `/caffeine/<id>` pages are retired and 301 to `/latte/<id>`.
+- **Caffeine.** Every product with a `caffeineMg` value gets a computed "Caffeine in context" section on its product page: mg per ounce, its rank, and everyday equivalents. Brand-level guides (see `brandCaffeineGuides`) are a `#caffeine` section of their brand hub, built in `src/lib/caffeineGuide.ts`. Nothing lives under `/caffeine/` any more: the per-product pages 301 to `/latte/<id>`, and `/caffeine/la-colombe` 301s to `/brands/la-colombe`.
 
 ## Before you turn on money
 
@@ -148,7 +148,6 @@ src/
     brands/               brand index and hubs
     best/[slug].astro     rankings
     compare/[pair].astro  head-to-head
-    caffeine/la-colombe.astro  brand-level caffeine guide
     new.astro             launch tracker + newsletter
     shop.astro, about.astro, disclosure.astro, 404.astro
 ```

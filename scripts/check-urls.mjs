@@ -101,6 +101,8 @@ const cardFiles = new Set();
 let titled = 0;            // indexable pages whose <title> entered the uniqueness check
 const byTitle = new Map(); // title → pages carrying it
 const byDesc = new Map();  // meta description → pages carrying it
+const noindexed = new Set(); // public URLs whose page carries a robots noindex
+const isNoindexHtml = (html) => /<meta name="robots" content="[^"]*noindex/i.test(html);
 
 for (const file of pages) {
   const html = readFileSync(file, 'utf8');
@@ -114,6 +116,7 @@ for (const file of pages) {
   }
   checked++;
   canonicals.add(canonical);
+  if (isNoindexHtml(html)) noindexed.add(want);
 
   // The three ways this has actually gone wrong, named separately so the message
   // says what to fix rather than just "mismatch".
@@ -138,7 +141,7 @@ for (const file of pages) {
 
   // Gate 4's "unique title and meta description", held across every indexable
   // page. A noindex page (the 404) is out of the index, so it cannot collide.
-  if (!/<meta name="robots" content="[^"]*noindex/i.test(html)) {
+  if (!isNoindexHtml(html)) {
     const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1];
     if (title) { titled++; (byTitle.get(decode(title)) ?? byTitle.set(decode(title), []).get(decode(title))).push(want); }
     else failures.push(`${file}: no <title>`);
@@ -220,10 +223,11 @@ if (sitemapFile) {
   const norm = (u) => (u === SITE ? `${SITE}/` : u);
   for (const loc of locs) {
     if (!canonicals.has(norm(loc))) failures.push(`sitemap lists ${loc}, but no page is canonical to it`);
+    if (noindexed.has(norm(loc))) failures.push(`sitemap lists ${loc}, a page that tells Google not to index it`);
   }
   const inSitemap = new Set(locs.map(norm));
   for (const c of canonicals) {
-    if (!inSitemap.has(c) && !NOT_IN_SITEMAP.has(c)) failures.push(`${c} is a page canonical but is missing from the sitemap`);
+    if (!inSitemap.has(c) && !NOT_IN_SITEMAP.has(c) && !noindexed.has(c)) failures.push(`${c} is a page canonical but is missing from the sitemap`);
   }
 } else {
   failures.push('no dist/sitemap-N.xml — the sitemap integration did not run');
@@ -454,9 +458,42 @@ for (const [what, map] of [['title', byTitle], ['meta description', byDesc]]) {
   }
 }
 
+// ---- noindex: exactly the pages the rule names ----
+// The rule lives in src/lib/products.ts (noindexCan, noindexHub): a product page
+// with no caffeine figure and no photo of ours is noindex, and so is a brand hub
+// whose every can is. Re-derived here from the records, and held both ways: a page
+// the rule names that is still indexable is a thin page left in front of Google; a
+// noindex on any other page silently drops one we want found. The 404 is the one
+// noindex page outside the rule. The sitemap half is held above.
+let noindexChecks = 0;
+const noindexWanted = new Set([`${SITE}/404`]);
+{
+  const recs = readdirSync('src/content/products').filter((f) => f.endsWith('.json'))
+    .map((f) => [f.replace(/\.json$/, ''), JSON.parse(readFileSync(`src/content/products/${f}`, 'utf8'))]);
+  const thin = (r) => r.caffeineMg == null && !r.image;
+  const byBrand = new Map();
+  for (const [id, r] of recs) {
+    if (thin(r)) noindexWanted.add(`${SITE}/latte/${id}`);
+    (byBrand.get(r.brandSlug) ?? byBrand.set(r.brandSlug, []).get(r.brandSlug)).push(r);
+  }
+  for (const [slug, rs] of byBrand) {
+    if (rs.every(thin) && existsSync(`dist/brands/${slug}.html`)) noindexWanted.add(`${SITE}/brands/${slug}`);
+  }
+  for (const file of pages) {
+    const url = publicUrl(file);
+    noindexChecks++;
+    const want = noindexWanted.has(url), has = noindexed.has(url);
+    if (want && !has) failures.push(`${url} has no caffeine figure and no photo (or is a hub of only such cans) but is indexable — it should carry noindex`);
+    if (!want && has) failures.push(`${url} carries noindex, but the rule (no caffeine figure and no photo) does not name it`);
+  }
+  for (const url of noindexWanted) {
+    if (!pages.some((f) => publicUrl(f) === url)) failures.push(`noindex rule names ${url}, but it did not build — every can keeps its page`);
+  }
+}
+
 // ---- the zero-coverage guard ----
 // A checker that inspected nothing must never report success.
-for (const [what, n] of [['pages in dist/', pages.length], ['canonical tags', checked], ['sitemap URLs', locs.length], ['redirect rules', redirectRules], ['brands checked for a hub or a 301', hubChecks], ['internal links', internalLinks]]) {
+for (const [what, n] of [['pages in dist/', pages.length], ['canonical tags', checked], ['sitemap URLs', locs.length], ['redirect rules', redirectRules], ['brands checked for a hub or a 301', hubChecks], ['internal links', internalLinks], ['pages held to the noindex rule', noindexChecks]]) {
   if (n === 0) failures.push(`checked nothing: 0 ${what} — the check itself is broken, not the output`);
 }
 // Floors near what is inspected, not 1: 34 brands today, and every page carries a
@@ -476,7 +513,7 @@ if (pages.length > 0) {
   }
   // Every page but the noindex 404 is held to a unique title. Anything well short
   // of that means the <title> selector stopped matching, not that titles vanished.
-  if (titled < pages.length - 1) {
+  if (titled < pages.length - noindexed.size) {
     failures.push(`only ${titled} of ${pages.length} pages entered the title uniqueness check — the selector is broken`);
   }
   if (ogImageChecks < pages.length) {
@@ -514,6 +551,7 @@ console.log(
   `${hubChecks} brands each have a hub or a 301 to their one can, and none of ${internalLinks} internal links points at a redirect. ` +
   `${affiliateAnchors} affiliate links all carry rel="sponsored". ` +
   `${buyRows} buy-button rows lead with the can's affiliate link where it has one. ` +
+  `${noindexed.size} pages carry noindex, exactly the ${noindexWanted.size} the rule names (the 404 among them), and none is in the sitemap. ` +
   `${titled} indexable pages carry unique titles and descriptions.` +
   (warnings.length ? ` ${warnings.length} long meta description(s) — see above.` : ` All ${described} meta descriptions within ${DESC_WARN_AT} chars.`)
 );

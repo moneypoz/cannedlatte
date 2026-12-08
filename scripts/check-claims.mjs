@@ -151,8 +151,9 @@ if (existsSync('dist/compare')) {
   }
 }
 
-// Brand-level guides live in the same directory as the per-product pages but are
-// shaped nothing like them, so they are split out by this marker and checked below.
+// Brand-level caffeine guides are a section of their brand hub (#caffeine) since
+// December 2026, when /caffeine/la-colombe was folded into /brands/la-colombe. The
+// section is found by data-guide="<slug>" and its table by this marker.
 const GUIDE_MARK = 'data-claims="brand-caffeine"';
 
 // Which guides are supposed to exist, read out of src/lib/products.ts the same way
@@ -168,17 +169,25 @@ const EXPECTED_GUIDES = existsSync('src/lib/products.ts')
     ].map((m) => m[1])
   : [];
 
-// ---- dist/caffeine/ now holds only the brand guides; collect them ----
-// The per-flavor /caffeine/<product> pages that used to share this directory were
-// folded into the product pages and 301'd (public/_redirects), so anything here
-// that is not a guide is a page that should no longer exist.
-const guideFiles = [];
+// ---- dist/caffeine/ must be empty: every page that lived there was folded ----
+// The per-flavor /caffeine/<product> pages went into /latte/<id> (October 2026) and
+// the La Colombe guide into its hub (December 2026), all 301'd in public/_redirects.
 if (existsSync('dist/caffeine')) {
   for (const f of readdirSync('dist/caffeine')) {
-    const h = readFileSync('dist/caffeine/' + f, 'utf8');
-    if (h.includes(GUIDE_MARK)) { guideFiles.push('dist/caffeine/' + f); continue; }
-    failures.push(`caffeine/${f}: a page under /caffeine/ that is not a brand guide — the per-flavor pages were folded into /latte/<id>`);
+    failures.push(`caffeine/${f}: a page under /caffeine/ — every one was folded into /latte/<id> or a brand hub`);
   }
+}
+// Each registered guide's section, cut out of its hub. Its FAQs are the hub's
+// "Questions" entries marked data-guide-faq, read from the whole page.
+const guideSection = (h, slug) =>
+  (h.match(new RegExp(`<section[^>]*data-guide="${slug}"[^>]*>([\\s\\S]*?)<\\/section>`)) || [])[1] ?? null;
+const guideFiles = [];
+for (const slug of EXPECTED_GUIDES) {
+  const path = `dist/brands/${slug}.html`;
+  if (!existsSync(path)) continue; // reported below
+  const page = readFileSync(path, 'utf8');
+  const sec = guideSection(page, slug);
+  if (sec != null && sec.includes(GUIDE_MARK)) guideFiles.push({ path, slug, sec, page });
 }
 
 // ---- product pages: the "Caffeine in context" section --------------------------
@@ -267,9 +276,8 @@ for (const [id, d] of Object.entries(PRODUCTS)) {
 const cells = (row) => [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((m) => text(m[1]));
 let guideClaims = 0, guidePages = 0;
 
-for (const path of guideFiles) {
-  const h = readFileSync(path, 'utf8');
-  const f = path.split('/').pop();
+for (const { path, sec: h, page } of guideFiles) {
+  const f = `${path.replace(/^dist\//, '')}#caffeine`;
   guidePages++;
 
   const table = h.match(new RegExp(`<table[^>]*${GUIDE_MARK}[^>]*>([\\s\\S]*?)<\\/table>`));
@@ -298,7 +306,7 @@ for (const path of guideFiles) {
   }
 
   // (b) the direct answer names the mildest and the strongest can, with figures
-  const lede = text((h.match(/<p class="lede"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || '');
+  const lede = text((h.match(/<p class="guide-answer"[^>]*>([\s\S]*?)<\/p>/) || [])[1] || '');
   const range = lede.match(/range from (\d+) mg \(([^)]+)\) to (\d+) mg \(([^)]+)\)/);
   if (!range) {
     failures.push(`${f}: the opening answer states no "from N mg (can) to N mg (can)" range`);
@@ -317,7 +325,7 @@ for (const path of guideFiles) {
   }
 
   // (c) every FAQ answer's leading figure, its can size and its per-ounce value
-  const faqs = [...h.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/g)]
+  const faqs = [...page.matchAll(/<h3[^>]*data-guide-faq[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/g)]
     .map((m) => ({ q: text(m[1]), a: text(m[2]) }));
   if (!faqs.length) failures.push(`${f}: no FAQ question/answer pairs found`);
   // Longest name first, so "Oatmilk Vanilla Draft Latte" is never resolved to the
@@ -392,11 +400,11 @@ for (const path of guideFiles) {
 // Every declared guide must have built, and must still be carrying the marker that
 // puts it through the block above.
 for (const slug of EXPECTED_GUIDES) {
-  const path = `dist/caffeine/${slug}.html`;
+  const path = `dist/brands/${slug}.html`;
   if (!existsSync(path)) {
-    failures.push(`brand caffeine guide "${slug}" did not build — ${path} is missing`);
-  } else if (!guideFiles.includes(path)) {
-    failures.push(`${path} built without ${GUIDE_MARK}, so none of its numbers were checked`);
+    failures.push(`brand caffeine guide "${slug}": its hub ${path} did not build`);
+  } else if (!guideFiles.some((g) => g.path === path)) {
+    failures.push(`${path} built without its data-guide="${slug}" section and ${GUIDE_MARK} table, so none of the guide's numbers were checked`);
   }
 }
 
@@ -611,17 +619,16 @@ for (const f of existsSync('dist/brands') ? readdirSync('dist/brands') : []) {
 }
 
 // brand caffeine guides: the crown stat cards and the per-ounce extremes
-for (const f of existsSync('dist/caffeine') ? readdirSync('dist/caffeine') : []) {
-  const slug = f.replace(/\.html$/, '');
-  const h = readFileSync('dist/caffeine/' + f, 'utf8');
+for (const { slug, sec: h } of guideFiles) {
+  const f = `${slug}#caffeine`;
   const byName = (n) => Object.values(PRODUCTS).find((d) => d.brandSlug === slug && d.name === n.trim()) ?? null;
   for (const c of statCards(h)) {
     const m = c.l.match(/^(strongest|mildest) — (.+?)(?: \(tea, not coffee\))?$/) || c.l.match(/^(mg per oz), (.+)$/);
-    if (m) crownCheck(`caffeine/${f}`, `${c.v} ${c.l}`, [byName(m[2])]);
+    if (m) crownCheck(`brands/${f}`, `${c.v} ${c.l}`, [byName(m[2])]);
   }
   const body = text(h);
   const conc = body.match(/([^.]+?) is the most concentrated at [\d.]+ mg\/oz and ([^.]+?) the least at/);
-  if (conc) crownCheck(`caffeine/${f}`, conc[0], [byName(conc[1].replace(/^.*per-can order\. /, '')), byName(conc[2])]);
+  if (conc) crownCheck(`brands/${f}`, conc[0], [byName(conc[1].replace(/^.*per-can order\. /, '')), byName(conc[2])]);
 }
 
 // homepage: top picks and the "Find your can" tiles

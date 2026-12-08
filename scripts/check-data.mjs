@@ -204,21 +204,23 @@ for (const { id, data } of products) {
   }
 }
 
-// (c2) every brand caffeine guide declared in src/lib/products.ts must have a page.
-// The map is read out of the TypeScript by regex because this script is plain node
-// and cannot import it. An entry with no src/pages/caffeine/<slug>.astro behind it
-// puts a dead link on that brand's hub, on each of its product pages and on each of
-// its per-flavor caffeine pages at once — the one failure mode worth a build stop.
+// (c2) every brand caffeine guide declared in src/lib/products.ts must belong to a
+// brand with records, and the old standalone guide pages must stay gone. The map is
+// read out of the TypeScript by regex because this script is plain node and cannot
+// import it. Since December 2026 a guide is a section of its brand hub (see
+// src/lib/caffeineGuide.ts); check-claims.mjs holds that the section renders.
 const PRODUCTS_TS = 'src/lib/products.ts';
 const productsTs = existsSync(PRODUCTS_TS) ? readFileSync(PRODUCTS_TS, 'utf8') : '';
 const guideBlock = (productsTs.match(/brandCaffeineGuides[^=]*=\s*\{([\s\S]*?)\n\};/) || [])[1] ?? '';
 if (productsTs && !guideBlock) {
   failures.push(`could not read brandCaffeineGuides out of ${PRODUCTS_TS} — this check is broken, not the data`);
 }
+const brandSlugs = new Set(products.map((r) => r.data.brandSlug));
 for (const [, slug] of guideBlock.matchAll(/slug:\s*'([^']+)'/g)) {
-  if (!existsSync(`src/pages/caffeine/${slug}.astro`)) {
-    failures.push(`brandCaffeineGuides lists "${slug}" but src/pages/caffeine/${slug}.astro does not exist`);
-  }
+  if (!brandSlugs.has(slug)) failures.push(`brandCaffeineGuides lists "${slug}", which is no record's brandSlug`);
+}
+if (existsSync('src/pages/caffeine')) {
+  failures.push('src/pages/caffeine/ exists — every /caffeine/ page was folded and 301s (public/_redirects); a guide is a section of its brand hub');
 }
 
 // (d) the two image directories must stay in lockstep, over the photos that are

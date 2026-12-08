@@ -3,7 +3,9 @@ import Base from '../../layouts/Base.astro';
 import ProductTable from '../../components/ProductTable.astro';
 import Disclosure from '../../components/Disclosure.astro';
 import Caffeine from '../../components/Caffeine.astro';
-import { allProducts, hubBrandSlugs, caffeineGuideFor, fmt, milkLabel, brandTitle, caffeineFigure, isQualified, caffeineChecked, caffeineCrownable, buyRel } from '../../lib/products';
+import BrandCaffeineGuide from '../../components/BrandCaffeineGuide.astro';
+import { caffeineGuide } from '../../lib/caffeineGuide';
+import { allProducts, hubBrandSlugs, noindexHub, caffeineGuideFor, fmt, milkLabel, brandTitle, caffeineFigure, isQualified, caffeineChecked, caffeineCrownable, buyRel } from '../../lib/products';
 
 export async function getStaticPaths() {
   const products = await allProducts();
@@ -12,10 +14,13 @@ export async function getStaticPaths() {
 }
 const { items } = Astro.props;
 const name = items[0].data.brand;
-// Brands with enough brand-level caffeine demand have a dedicated guide at
-// /caffeine/<brandSlug>. Where one exists the hub hands the caffeine question to
-// it rather than growing a second copy of that table here.
+// Brands with enough brand-level caffeine demand carry a full caffeine guide as a
+// section of this page (#caffeine): the range, a per-ounce table and the flavor
+// FAQs. It was its own page at /caffeine/<brandSlug> until December 2026; see
+// src/lib/caffeineGuide.ts. Where it renders, it answers the caffeine question in
+// place of the shorter list below.
 const guide = caffeineGuideFor(items[0].data.brandSlug);
+const g = guide ? caffeineGuide(items) : null;
 const buy = items.flatMap((p) => p.data.buyLinks).find((l) => l.affiliate) ?? items[0].data.buyLinks[0];
 
 // Strongest first, and only cans whose caffeine we actually know.
@@ -127,31 +132,18 @@ const caffeineAnswerCore = !mgs.length
         : `${theCans} run from ${minMg} to ${maxMg} mg of caffeine.${teaClause}${strongestSentence ? ` ${strongestSentence}` : ''}`;
 const caffeineAnswer = caffeineAnswerCore + (mgs.length ? sourcing : '');
 
-// Where a brand has a caffeine guide, the hub does not answer the caffeine
-// question in full: a second copy of the guide's list (and a caffeine FAQ beside
-// it) left the two pages competing for the same query, and Search Console showed
-// the guide "Crawled – currently not indexed". The hub keeps one sentence — the
-// range and the strongest can — and hands off to the guide. A lineup that is
-// flat, or that carries a range or ceiling figure, has no honest single span to
-// quote, so it keeps the full list below instead.
-// The crown half is held to the same rule as everywhere else: without a crownable
-// top, the sentence gives the range alone.
-const guideSentence = guide && !oneCan && !flatMg && !anyQualified && strongest
-  ? !crownTop
-    ? `${theCans} run from ${minMg} to ${maxMg} mg of caffeine per can.`
-    : topCans.length === 1
-      ? `${theCans} run from ${minMg} to ${maxMg} mg of caffeine per can; the strongest is ${strongest.data.name} at ${caffeineFigure(strongest.data)}.`
-      : `${theCans} run from ${minMg} to ${maxMg} mg of caffeine per can. ${strongestSentence}`
-  : null;
-
 const buyAnswer = [
   directLink ? `You can order ${name} direct from ${directLink.label}.` : null,
   retailers.length ? `Their cans are also sold at ${prose(retailers)}.` : null,
   'Prices move with promotions, so treat the per-can figures above as a ranking rather than a quote.',
 ].filter(Boolean).join(' ');
 
+// A hub with a guide answers caffeine per flavor in the guide's FAQs, which lead
+// this list (marked data-guide-faq for check-claims.mjs); the lineup-wide caffeine
+// question would only restate the guide's opening sentence.
+const guideFaqs = g?.faqs ?? [];
 const faqs = [
-  ...(guideSentence ? [] : [{ q: `How much caffeine is in ${name} canned coffee?`, a: caffeineAnswer }]),
+  ...(g ? [] : [{ q: `How much caffeine is in ${name} canned coffee?`, a: caffeineAnswer }]),
   { q: `Where can you buy ${name} canned lattes?`, a: buyAnswer },
 ];
 
@@ -159,7 +151,7 @@ const jsonLd: Record<string, unknown>[] = [
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    mainEntity: [...guideFaqs, ...faqs].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   },
   {
     '@context': 'https://schema.org',
@@ -174,7 +166,7 @@ const jsonLd: Record<string, unknown>[] = [
 
 const desc = `${name} canned lattes compared side by side: caffeine content, sugar, protein, milk and price for all ${items.length} cans we track.`;
 ---
-<Base title={brandTitle(name, items.length)} description={desc} jsonLd={jsonLd} lastmod={items.map((p) => p.data.updated).sort().at(-1)}>
+<Base title={brandTitle(name, items.length)} description={desc} jsonLd={jsonLd} noindex={noindexHub(items)} lastmod={items.map((p) => p.data.updated).sort().at(-1)}>
   <p class="eyebrow"><a href="/">Canned Latte</a> · <a href="/brands">Brands</a> · {name}</p>
   <h1>{name} canned lattes</h1>
   <p class="lede">Every {name} {items.some((p) => p.data.base === 'tea') ? 'can' : 'coffee in a can'} we track, side by side.</p>
@@ -182,15 +174,10 @@ const desc = `${name} canned lattes compared side by side: caffeine content, sug
   <ProductTable products={items} showType={true} />
   <Disclosure />
 
+  {g && guide && <BrandCaffeineGuide g={g} slug={guide.slug} />}
+
   <div style="max-width:62ch">
-    {guideSentence && guide && (
-      <>
-        <h2>{name} caffeine</h2>
-        <p>{guideSentence}</p>
-        <p><strong><a href={`/caffeine/${guide.slug}`}>{guide.linkText} →</a></strong> every flavor in one table, with can size and milligrams per ounce.</p>
-      </>
-    )}
-    {!guideSentence && withCaffeine.length > 0 && (
+    {!g && withCaffeine.length > 0 && (
       <>
         <h2>How much caffeine is in {name} canned coffee?</h2>
         {oneCan ? (
@@ -205,12 +192,12 @@ const desc = `${name} canned lattes compared side by side: caffeine content, sug
               ? `${lineupSummary}${teaClause} ${orderWord.charAt(0).toUpperCase()}${orderWord.slice(1)}, that's `
               : `${theCans}, ${orderWord}: `}{withCaffeine.map((p, i) => (<>{listSep(i, withCaffeine.length)}<a href={`/latte/${p.id}`}>{p.data.name}</a> at <Caffeine p={p.data} /></>))}. To see where they sit against every other can, check the <a href="/best/most-caffeine">cans with the most caffeine</a>.</p>
         )}
-        {guide && <p><a href={`/caffeine/${guide.slug}`}>{guide.linkText}</a> — every flavor in one table, with can size and milligrams per ounce.</p>}
       </>
     )}
     <p>{milks.length === 1 ? `${items.length === 1 ? 'It is made' : 'They are all made'} with ${milks[0]} milk.` : `The lineup spans ${prose(milks)} milk.`}{sugars.length > 0 && ` Sugar runs ${gRange(Math.min(...sugars), Math.max(...sugars))} per can${prices.length > 0 ? ',' : '.'}`}{prices.length > 0 && `${sugars.length > 0 ? ' and a can costs' : ' A can costs'} ${fmt.usd(Math.min(...prices))}${Math.min(...prices) === Math.max(...prices) ? '' : ` to ${fmt.usd(Math.max(...prices))}`}.`} For the low-sugar end of the whole category, see the <a href="/best/least-sugar">canned lattes with the least sugar</a>.</p>
 
     <h2>Questions</h2>
+    {guideFaqs.map((f) => (<><h3 data-guide-faq>{f.q}</h3><p>{f.a}</p></>))}
     {faqs.map((f) => (<><h3>{f.q}</h3><p>{f.a}</p></>))}
   </div>
 </Base>

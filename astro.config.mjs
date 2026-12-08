@@ -19,10 +19,21 @@ const lastmodOf = (url) => {
   return (readFileSync(file, 'utf8').match(/<meta name="cl-lastmod" content="(\d{4}-\d{2}-\d{2})"/) || [])[1] ?? null;
 };
 
+// A page that tells Google not to index it has no business in the sitemap: listing
+// it asks for the opposite. The robots tag is decided by the page (noindexCan and
+// noindexHub in src/lib/products.ts), so the sitemap reads it back out of the built
+// HTML the same way it reads <lastmod>, instead of re-deriving the rule here.
+const isNoindex = (url) => {
+  const rel = url === SITE || url === `${SITE}/` ? 'index' : url.replace(/\/$/, '').slice(SITE.length + 1);
+  const file = new URL(`${rel}.html`, DIST);
+  return existsSync(file) && /<meta name="robots" content="[^"]*noindex/i.test(readFileSync(file, 'utf8'));
+};
+
 export default defineConfig({
   site: SITE,
   integrations: [
     sitemap({
+      filter: (page) => !isNoindex(page),
       serialize(item) {
         const lastmod = lastmodOf(item.url);
         if (lastmod) item.lastmod = lastmod;

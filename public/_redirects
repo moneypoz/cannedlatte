@@ -286,3 +286,10 @@
 /brands/visvita  /latte/visvita-dubai-style-chocolate-latte  301
 /brands/visvita/  /latte/visvita-dubai-style-chocolate-latte  301
 /brands/visvita.html  /latte/visvita-dubai-style-chocolate-latte  301
+
+# The La Colombe caffeine guide, folded into its brand hub in December 2026: Google
+# left it "Crawled - currently not indexed" from September beside a hub covering the
+# same lineup. Its content is the #caffeine section of the hub now.
+/caffeine/la-colombe  /brands/la-colombe  301
+/caffeine/la-colombe/  /brands/la-colombe  301
+/caffeine/la-colombe.html  /brands/la-colombe  301
