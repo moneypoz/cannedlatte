@@ -1518,7 +1518,7 @@ const TS_STRING = /(\w+)\s*:\s*'((?:[^'\\\n]|\\.)*)'|'((?:[^'\\\n]|\\.)*)'/g;
 
 const handWritten = [];
 for (const [id, d] of Object.entries(PRODUCTS)) {
-  for (const key of ['summary', 'caffeineNote', 'tastingNotes']) {
+  for (const key of ['summary', 'caffeineNote', 'tastingNotes', 'tastingCaption']) {
     if (typeof d[key] === 'string' && d[key].trim()) {
       handWritten.push({ where: `products/${id}.json`, key, text: d[key], question: false });
     }

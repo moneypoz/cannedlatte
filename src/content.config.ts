@@ -99,6 +99,10 @@ const products = defineCollection({
     // lays out against, so this is a second file rather than a replacement — and
     // check-data.mjs counts it as referenced, or the orphan rule would delete-flag it.
     tastingPhoto: z.string().optional(),        // /images/products/<slug>-tasting.jpg
+    // The line under that photo, in my words, where the picture shows something worth
+    // naming. Absent, it falls back to "My can, photographed the day I drank it."
+    // Read by the superlative scanner like the notes it sits beside.
+    tastingCaption: z.string().optional(),
     launched: z.string().optional(),            // YYYY-MM for the /new tracker
     verified: z.boolean().default(false),       // true once specs come from a label you photographed
     updated: z.string(),                        // YYYY-MM-DD, shown on page (date-stamp every spec)

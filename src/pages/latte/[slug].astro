@@ -261,7 +261,7 @@ jsonLd.push({
       {tastingImage && (
         <figure class="tasting">
           <Image src={tastingImage} alt={`My can of ${name}, photographed the day I drank it`} width={280} densities={[1, 2]} format="webp" loading="lazy" />
-          <figcaption>My can, photographed the day I drank it.</figcaption>
+          <figcaption>{p.tastingCaption ?? 'My can, photographed the day I drank it.'}</figcaption>
         </figure>
       )}
       <p>{p.tastingNotes}</p>
