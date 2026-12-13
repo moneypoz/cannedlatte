@@ -18,7 +18,8 @@
   "updated": "2026-12-13",
   "sources": [
     "/images/products/la-colombe-strawberry-mocha-draft-latte-label.jpg",
-    "/images/products/la-colombe-strawberry-mocha-draft-latte-label-2.jpg"
+    "/images/products/la-colombe-strawberry-mocha-draft-latte-label-2.jpg",
+    "/images/products/la-colombe-strawberry-mocha-draft-latte-tasting.jpg"
   ],
   "brand": "La Colombe",
   "brandSlug": "la-colombe",
@@ -27,9 +28,11 @@
   "caffeineNote": "Label: 100 mg of caffeine per can, printed on the band above the nutrition panel",
   "milk": "dairy",
   "dairyFree": false,
+  "image": "/images/products/la-colombe-strawberry-mocha-draft-latte.jpg",
   "summary": "Limited-edition Strawberry Mocha Draft Latte: cold brew on reduced-fat milk with Dutch cocoa and cane sugar, in the same 9 oz can as the Everyday and the Peppermint Mocha. No strawberry is listed in the ingredients, so it arrives under natural flavors. A label-printed 100 mg of caffeine, with 13 g of sugar (9 g of it added), 6 g of protein and 5 g of fiber at 130 calories. The panel matches the Peppermint Mocha's line for line except sodium, 160 mg here against 170 mg. The side of the can claims 50% less sugar, footnoted as 13 g per 9 fl oz against 28 g for a typical ready-to-drink dairy-based flavored coffee according to the USDA, and badges the 6 g of protein as natural. Lactase is in the ingredients, but like the Peppermint Mocha the can makes no lactose-free claim.",
   "upc": "604913005642",
   "tastingNotes": "Frothy and creamy, with mild hints of strawberry. If you love strawberry milk, you might like this flavor, as it's not overly sweet. My first sip made me think of McDonald's, which might not be a bad collaboration. The aftertaste is something people will talk about, whether you love it or hate it. For me, it's just fine. I don't recommend it as a mixer. Keep it for the caffeine kick.",
   "rating": 3,
-  "tastedOn": "2026-12-13"
+  "tastedOn": "2026-12-13",
+  "tastingPhoto": "/images/products/la-colombe-strawberry-mocha-draft-latte-tasting.jpg"
 }

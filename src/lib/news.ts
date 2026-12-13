@@ -39,6 +39,7 @@ export const news: NewsItem[] = [
     date: '2026-12-13',
     text: 'La Colombe has a limited-edition Strawberry Mocha Draft Latte, confirmed with a can in hand, label-verified and tasted the same day: 100 mg of caffeine, 13 g of sugar with 9 g of it added, and 6 g of protein in a 9 oz can at 130 calories, a panel that matches the Peppermint Mocha’s in every line but sodium, and my rating is 3 out of 5.',
     link: { href: '/latte/la-colombe-strawberry-mocha-draft-latte', label: 'Strawberry Mocha Draft Latte' },
+    image: 'la-colombe-strawberry-mocha-draft-latte-card.png',
   },
   {
     date: '2026-11-12',
