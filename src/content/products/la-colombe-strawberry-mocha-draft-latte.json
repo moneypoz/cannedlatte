@@ -12,8 +12,16 @@
   "pricePerCan": null,
   "packPrice": null,
   "packSize": null,
-  "retailers": [],
-  "buyLinks": [],
+  "retailers": [
+    "Target"
+  ],
+  "buyLinks": [
+    {
+      "label": "Target (4-pack)",
+      "url": "https://www.target.com/p/la-colombe-strawberry-mocha-draft-latte-coffee-drink-4pk-9-fl-oz-cans/-/A-94302304",
+      "affiliate": false
+    }
+  ],
   "verified": true,
   "updated": "2026-12-13",
   "sources": [
